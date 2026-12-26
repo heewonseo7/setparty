@@ -8,6 +8,7 @@ import { GameMode, findSet, generateDeck, replayEvents } from "./game";
 import { gzip } from "./utils";
 
 export { advanceParty, startParty } from "./partyService";
+export { playVersus, startVersus } from "./versusService";
 
 initializeApp(); // Sets the default Firebase app.
 
@@ -57,10 +58,12 @@ export const finishGame = functions.https.onCall(async (data, context) => {
     );
   }
 
-  if (gameSnap.child("mode").val() === "party") {
+  if (["party", "versus"].includes(gameSnap.child("mode").val())) {
     throw new functions.https.HttpsError(
       "failed-precondition",
-      "Use advanceParty for party games.",
+      gameSnap.child("mode").val() === "party"
+        ? "Use advanceParty for party games."
+        : "Use playVersus for versus games.",
     );
   }
   const gameMode = (gameSnap.child("mode").val() as GameMode) || "normal";
@@ -79,7 +82,11 @@ export const finishGame = functions.https.onCall(async (data, context) => {
   const { committed, snapshot }: TransactionResult = await getDatabase()
     .ref(`games/${gameId}`)
     .transaction((game) => {
-      if (!game || game.mode === "party" || game.status !== "ingame") {
+      if (
+        !game ||
+        ["party", "versus"].includes(game.mode) ||
+        game.status !== "ingame"
+      ) {
         // Someone beat us to the atomic update, so we cancel the transaction.
         return;
       }
@@ -234,7 +241,11 @@ export const createGame = functions.https.onCall(async (data, context) => {
     );
   }
 
-  if (!["normal", "setjr", "setchain", "ultraset", "party"].includes(mode)) {
+  if (
+    !["normal", "setjr", "setchain", "ultraset", "party", "versus"].includes(
+      mode,
+    )
+  ) {
     throw new functions.https.HttpsError(
       "invalid-argument",
       "Unknown game mode.",
@@ -430,8 +441,9 @@ export const fetchStaleGame = functions.https.onCall(async (data, context) => {
   }
 
   if (
-    (await getDatabase().ref(`games/${gameId}/mode`).once("value")).val() ===
-    "party"
+    ["party", "versus"].includes(
+      (await getDatabase().ref(`games/${gameId}/mode`).once("value")).val(),
+    )
   ) {
     return { restored: false };
   }

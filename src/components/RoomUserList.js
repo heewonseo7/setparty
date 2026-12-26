@@ -34,7 +34,9 @@ function RoomUserList({ game, gameId }) {
           <User
             id={playerId}
             showRating={
-              game.mode === "party" ? undefined : game.mode || "normal"
+              ["party", "versus"].includes(game.mode)
+                ? undefined
+                : game.mode || "normal"
             }
             component={Typography}
             variant="body2"

@@ -24,10 +24,11 @@ import RoomUserList from "../components/RoomUserList";
 import SimpleInput from "../components/SimpleInput";
 import Subheading from "../components/Subheading";
 import { UserContext } from "../context";
-import firebase, { startParty } from "../firebase";
+import firebase, { startParty, startVersus } from "../firebase";
 import useFirebaseRef from "../hooks/useFirebaseRef";
 import useKeydown from "../hooks/useKeydown";
 import { PARTY_CONFIG, partyCanStart } from "../party";
+import { VERSUS_CONFIG, versusCanStart } from "../versus";
 import LoadingPage from "./LoadingPage";
 import NotFoundPage from "./NotFoundPage";
 
@@ -73,20 +74,25 @@ function RoomPage() {
   const [game, loadingGame] = useFirebaseRef(`games/${gameId}`);
 
   const partyMode = game?.mode === "party";
+  const versusMode = game?.mode === "versus";
+  const limits = versusMode ? VERSUS_CONFIG : partyMode ? PARTY_CONFIG : null;
+  const locked = game?.partyStarting || game?.versusStarting;
+  const modeName = versusMode ? "Versus" : "Party";
   const playerCount = Object.keys(game?.users ?? {}).length;
   const joined = !!game?.users && Object.hasOwn(game.users, user.id);
-  const full = partyMode && !joined && playerCount >= PARTY_CONFIG.maxPlayers;
+  const full = !!limits && !joined && playerCount >= limits.maxPlayers;
   const canStart =
     game?.host === user.id &&
     game.status === "waiting" &&
     joined &&
-    (!partyMode || partyCanStart(game, user.id));
+    (!partyMode || partyCanStart(game, user.id)) &&
+    (!versusMode || versusCanStart(game, user.id));
 
   useEffect(() => {
     if (
       !leaving &&
       !full &&
-      !game?.partyStarting &&
+      !locked &&
       game &&
       game.status === "waiting" &&
       (!game.users || !(user.id in game.users))
@@ -104,7 +110,7 @@ function RoomPage() {
           console.warn(`Failed to join game (${reason})`);
         });
     }
-  }, [user.id, game, gameId, leaving, full]);
+  }, [user.id, game, gameId, leaving, full, locked]);
 
   useKeydown((event) => {
     if (event.ctrlKey === true && event.keyCode === 13) {
@@ -139,6 +145,8 @@ function RoomPage() {
     try {
       if (partyMode) {
         await startParty({ gameId });
+      } else if (versusMode) {
+        await startVersus({ gameId });
       } else {
         await firebase.database().ref(`games/${gameId}`).update({
           status: "ingame",
@@ -157,7 +165,7 @@ function RoomPage() {
       navigate("/");
       return;
     }
-    if (game.partyStarting) return;
+    if (locked) return;
     setLeaving(true);
     const updates = {
       [`games/${gameId}/users/${user.id}`]: null,
@@ -203,9 +211,9 @@ function RoomPage() {
                 <div className={classes.subpanel}>
                   <Subheading>Players</Subheading>
                   <RoomUserList game={game} gameId={gameId} />
-                  {partyMode && (
+                  {limits && (
                     <Typography variant="caption" color="text.secondary">
-                      {playerCount}/{PARTY_CONFIG.maxPlayers} players
+                      {playerCount}/{limits.maxPlayers} players
                     </Typography>
                   )}
                 </div>
@@ -255,16 +263,16 @@ function RoomPage() {
                   {error}
                 </Alert>
               )}
-              {partyMode &&
-                (playerCount < PARTY_CONFIG.minPlayers ||
-                  playerCount > PARTY_CONFIG.maxPlayers) && (
+              {limits &&
+                (playerCount < limits.minPlayers ||
+                  playerCount > limits.maxPlayers) && (
                   <Typography
                     variant="body2"
                     color="text.secondary"
                     sx={{ mb: 1 }}
                   >
-                    Party games require {PARTY_CONFIG.minPlayers}–
-                    {PARTY_CONFIG.maxPlayers} players.
+                    {modeName} games require {limits.minPlayers}–
+                    {limits.maxPlayers} players.
                   </Typography>
                 )}
               {full && (
@@ -288,7 +296,7 @@ function RoomPage() {
                   >
                     {starting
                       ? "Starting…"
-                      : game.partyStarting
+                      : locked
                         ? "Retry start"
                         : "Start game"}
                   </Button>
@@ -303,7 +311,7 @@ function RoomPage() {
                     size="large"
                     variant="outlined"
                     fullWidth
-                    disabled={leaving || (joined && game.partyStarting)}
+                    disabled={leaving || (joined && locked)}
                     onClick={leaveGame}
                   >
                     {joined ? "Leave game" : "Back to lobby"}

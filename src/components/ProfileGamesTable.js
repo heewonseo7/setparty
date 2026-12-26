@@ -58,6 +58,7 @@ function ProfileGamesTable({
   gamesWithScores,
   handleClickGame,
   party,
+  versus,
 }) {
   const classes = useStyles();
   const theme = useTheme();
@@ -81,7 +82,7 @@ function ProfileGamesTable({
             <TableCell>Players</TableCell>
             <TableCell>Mode</TableCell>
             <TableCell>{party ? "Rounds" : "Num. Sets"}</TableCell>
-            <TableCell>Length</TableCell>
+            <TableCell>{versus ? "Finish time" : "Length"}</TableCell>
             <TableCell className={classes.vanishingTableCell}>
               Created
             </TableCell>
@@ -117,13 +118,20 @@ function ProfileGamesTable({
                         : "—"}
                   </TableCell>
                   <TableCell>
-                    {formatTime(game.endedAt - game.startedAt)}
+                    {versus
+                      ? game.raceResults?.[userId]?.finishedAt !== undefined
+                        ? formatTime(
+                            game.raceResults[userId].finishedAt -
+                              game.startedAt,
+                          )
+                        : "DNF"
+                      : formatTime(game.endedAt - game.startedAt)}
                   </TableCell>
                   <TableCell className={classes.vanishingTableCell}>
                     <ElapsedTime value={game.createdAt} />
                   </TableCell>
                   <TableCell>
-                    {(party
+                    {(party || versus
                       ? game.winner === userId
                       : game.scores &&
                         game.scores[userId] ===
