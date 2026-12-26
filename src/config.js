@@ -5,7 +5,7 @@ const firebase = isDev
   ? {
       apiKey: "demo-setparty",
       authDomain: "demo-setparty.firebaseapp.com",
-      databaseURL: "https://demo-setparty-default-rtdb.firebaseio.com",
+      databaseURL: "https://demo-setparty.firebaseio.com",
       projectId: "demo-setparty",
       storageBucket: "demo-setparty.appspot.com",
       appId: "1:000000000000:web:0000000000000000000000",
