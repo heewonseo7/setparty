@@ -21,7 +21,6 @@ import { version } from "../config";
 import { SettingsContext, UserContext } from "../context";
 import firebase from "../firebase";
 import AccountOptionsDialog from "./AccountOptionsDialog";
-import BrandIcon from "./BrandIcon";
 import ColorChoiceDialog from "./ColorChoiceDialog";
 import InternalLink from "./InternalLink";
 import KeyboardLayoutDialog from "./KeyboardLayoutDialog";
@@ -78,7 +77,7 @@ function Navbar({
       <Toolbar
         variant="dense"
         sx={{
-          gap: { xs: 0.5, sm: 0.75 },
+          gap: { xs: 0.75, sm: 1.25 },
           minHeight: 64,
           "& > .MuiIconButton-root": {
             border: "1.4px solid",
@@ -99,8 +98,8 @@ function Navbar({
           sx={{
             flexGrow: 1,
             whiteSpace: "nowrap",
-            fontWeight: 750,
-            letterSpacing: "-0.055em",
+            fontWeight: 600,
+            letterSpacing: "0.01em",
           }}
         >
           <InternalLink
@@ -112,23 +111,19 @@ function Navbar({
             <Box
               component="span"
               sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 0.75,
                 fontFamily: (theme) => theme.custom.typography.sans,
-                fontSize: "1.4rem",
-                fontWeight: 800,
-                letterSpacing: "-0.055em",
+                fontSize: "1.35rem",
+                fontWeight: 600,
+                letterSpacing: "0.01em",
               }}
             >
-              <BrandIcon name="logo" size={32} sx={{ width: 54, height: 28 }} />
-              <Box component="span">setparty</Box>
+              set party
             </Box>
           </InternalLink>
         </Typography>
         <Typography
           variant="subtitle1"
-          sx={{ ml: { xs: 1, sm: 2 }, mr: { xs: 0, sm: 1 }, minWidth: 0 }}
+          sx={{ ml: { xs: 1, sm: 2 }, mr: { xs: 0.5, sm: 1.5 }, minWidth: 0 }}
         >
           <InternalLink underline="none" to={`/profile/${user.id}`}>
             <User

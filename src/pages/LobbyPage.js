@@ -103,16 +103,15 @@ function LobbyPage() {
     <Container maxWidth="lg" sx={{ pt: { xs: 3, sm: 5, md: 7 }, pb: 3 }}>
       <Box
         sx={{
-          maxWidth: 1100,
+          maxWidth: { xs: 480, md: 1100 },
           mx: "auto",
           display: "grid",
           gridTemplateColumns: {
-            xs: "minmax(0, 1fr) 100px",
-            sm: "minmax(0, 1fr) 200px",
+            xs: "minmax(0, 1fr)",
             md: "minmax(0, 440px) minmax(0, 1fr)",
           },
           gridTemplateAreas: {
-            xs: '"intro art" "menu menu"',
+            xs: '"intro" "menu" "art"',
             md: '"intro art" "menu art"',
           },
           alignItems: "center",
@@ -131,12 +130,12 @@ function LobbyPage() {
                 md: "5.6rem",
               },
               fontFamily: (theme) => theme.custom.typography.sans,
-              fontWeight: 850,
+              fontWeight: 700,
               lineHeight: 0.98,
-              letterSpacing: "-0.065em",
+              letterSpacing: "-0.025em",
             }}
           >
-            setparty
+            set party
           </Typography>
           <Typography
             sx={{
@@ -150,16 +149,11 @@ function LobbyPage() {
           </Typography>
         </Box>
 
-        <Box sx={{ gridArea: "art", minWidth: 0 }}>
-          <LobbyIllustration />
-        </Box>
-
         <Stack
           spacing={2}
           sx={{
             gridArea: "menu",
             minWidth: 0,
-            maxWidth: { sm: 440, md: "none" },
           }}
         >
           <Box>
@@ -245,6 +239,9 @@ function LobbyPage() {
             </Button>
           </Box>
         </Stack>
+        <Box sx={{ gridArea: "art", minWidth: 0 }}>
+          <LobbyIllustration />
+        </Box>
       </Box>
       <Stack
         component="footer"

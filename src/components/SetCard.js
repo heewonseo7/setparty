@@ -84,6 +84,7 @@ function Symbol(props) {
 
 function SetCard(props) {
   const classes = useStyles();
+  const Component = props.component || "div";
 
   // 4-character string of 0..2
   const color = props.value.charCodeAt(0) - 48;
@@ -98,7 +99,7 @@ function SetCard(props) {
   const styles = props.color ? { background: props.color } : {};
 
   return (
-    <div onClick={props.onClick} className={className} style={styles}>
+    <Component onClick={props.onClick} className={className} style={styles}>
       {[...Array(number + 1)].map((_, i) => (
         <Symbol
           key={i}
@@ -108,7 +109,7 @@ function SetCard(props) {
           size={props.size}
         />
       ))}
-    </div>
+    </Component>
   );
 }
 

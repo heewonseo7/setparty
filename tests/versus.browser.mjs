@@ -119,6 +119,15 @@ test(
         "rgb(255, 255, 255)",
       );
       await checkArtwork(host);
+      const home = host.getByRole("link", { name: "setparty home" });
+      assert.equal((await home.textContent()).trim(), "set party");
+      assert.equal(await home.locator("img").count(), 0);
+      assert.equal(
+        await host
+          .getByRole("banner")
+          .evaluate((header) => getComputedStyle(header).borderBottomWidth),
+        "0px",
+      );
       assert.equal(
         await host.getByRole("table").count(),
         0,
@@ -183,6 +192,46 @@ test(
       await modePicker.getByRole("radio", { name: "Classic" }).check();
       await host.mouse.move(0, 0);
       await screenshot(host, "lobby-desktop");
+      const practice = host.getByTestId("practice-board");
+      const practiceCards = practice.locator("[data-practice-card]");
+      const readPracticeCards = () =>
+        practiceCards.evaluateAll((cards) =>
+          cards.map((card) => card.dataset.practiceCard),
+        );
+      const initialCards = await readPracticeCards();
+      assert.equal(initialCards.length, 12);
+      const wrong = ["2101", "1002", "0120"];
+      for (const card of wrong)
+        await practice.locator(`[data-practice-card="${card}"]`).click();
+      await practice
+        .getByText("Not a set. Try again.", { exact: true })
+        .waitFor();
+      await practice
+        .getByText("Select three cards that form a set.", { exact: true })
+        .waitFor();
+      assert.deepEqual(await readPracticeCards(), initialCards);
+      const correct = ["0000", "1111", "2222"];
+      for (const card of correct.slice(0, 2))
+        await practice.locator(`[data-practice-card="${card}"]`).click();
+      await practice.locator(`[data-practice-card="${correct[2]}"]`).focus();
+      await host.keyboard.press("Space");
+      await practice.getByText("Set found!", { exact: true }).waitFor();
+      await practice
+        .getByText("1 set found. Find another!", { exact: true })
+        .waitFor();
+      const nextCards = await readPracticeCards();
+      assert.equal(new Set(nextCards).size, 12);
+      assert.ok(correct.every((card) => !nextCards.includes(card)));
+      assert.ok(
+        initialCards
+          .filter((card) => !correct.includes(card))
+          .every((card) => nextCards.includes(card)),
+      );
+      assert.ok(
+        listSets(nextCards).length > 0,
+        "practice board remains solvable",
+      );
+
       await host
         .getByRole("button", { name: "Public games", exact: true })
         .click();
@@ -250,6 +299,12 @@ test(
         "lobby has no mobile horizontal overflow",
       );
       await checkArtwork(guest);
+      const mobileCard = await guest
+        .getByTestId("practice-board")
+        .locator("[data-practice-card]")
+        .first()
+        .boundingBox();
+      assert.ok(mobileCard.width >= 44 && mobileCard.height >= 44);
       await screenshot(guest, "lobby-mobile");
       await guest
         .getByRole("textbox", { name: "Room code" })

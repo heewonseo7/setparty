@@ -157,7 +157,7 @@ function makeTheme(mode) {
       },
       MuiAppBar: {
         styleOverrides: {
-          root: { border: 0, borderBottom: `1px solid ${border}` },
+          root: { border: 0 },
         },
       },
       MuiInput: {
