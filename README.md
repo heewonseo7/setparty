@@ -16,18 +16,27 @@ npm run develop
 
 Open http://localhost:5173. The emulator UI is available at
 http://localhost:4000. Local development uses the isolated `demo-setparty`
-project; no production credentials are needed.
+project; no production credentials are needed. The database target maps the
+security rules to the same emulator instance used by the app and functions.
 
 ```sh
 npm test
 npm run lint
 npm run build:dev
 npm run build --prefix functions
+npm run test:party:integration
 ```
 
 To build against a real Firebase project, copy `.env.example` to `.env.local`
 and fill in the Firebase web app configuration. Enable Realtime Database and the
-anonymous and Google authentication providers. Run `npm run build`.
+anonymous and Google authentication providers. Before deploying database rules,
+map the `primary` target to the production database instance:
+
+```sh
+firebase target:apply database primary DATABASE_INSTANCE --project PROJECT_ID
+```
+
+Run `npm run build`.
 
 ## License
 

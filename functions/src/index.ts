@@ -7,6 +7,8 @@ import PQueue from "p-queue";
 import { GameMode, findSet, generateDeck, replayEvents } from "./game";
 import { gzip } from "./utils";
 
+export { advanceParty, startParty } from "./partyService";
+
 initializeApp(); // Sets the default Firebase app.
 
 // Hack: In Firebase v13, `admin.database.ServerValue.TIMESTAMP`
@@ -55,6 +57,12 @@ export const finishGame = functions.https.onCall(async (data, context) => {
     );
   }
 
+  if (gameSnap.child("mode").val() === "party") {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "Use advanceParty for party games.",
+    );
+  }
   const gameMode = (gameSnap.child("mode").val() as GameMode) || "normal";
 
   const { lastSet, deck, finalTime, scores } = replayEvents(gameData, gameMode);
@@ -71,7 +79,7 @@ export const finishGame = functions.https.onCall(async (data, context) => {
   const { committed, snapshot }: TransactionResult = await getDatabase()
     .ref(`games/${gameId}`)
     .transaction((game) => {
-      if (game.status !== "ingame") {
+      if (!game || game.mode === "party" || game.status !== "ingame") {
         // Someone beat us to the atomic update, so we cancel the transaction.
         return;
       }
@@ -195,6 +203,7 @@ export const createGame = functions.https.onCall(async (data, context) => {
   const access = data.access || "public";
   const mode = data.mode || "normal";
   const enableHint = data.enableHint || false;
+  const partySpeed = data.partySpeed ?? "normal";
 
   if (
     !(typeof gameId === "string") ||
@@ -222,6 +231,19 @@ export const createGame = functions.https.onCall(async (data, context) => {
     throw new functions.https.HttpsError(
       "failed-precondition",
       "The function must be called while authenticated.",
+    );
+  }
+
+  if (!["normal", "setjr", "setchain", "ultraset", "party"].includes(mode)) {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "Unknown game mode.",
+    );
+  }
+  if (partySpeed !== "normal" && partySpeed !== "chill") {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "Unknown party speed.",
     );
   }
 
@@ -269,6 +291,7 @@ export const createGame = functions.https.onCall(async (data, context) => {
         status: "waiting",
         access,
         mode,
+        ...(mode === "party" ? { partySpeed } : {}),
         enableHint,
       };
     } else {
@@ -404,6 +427,13 @@ export const fetchStaleGame = functions.https.onCall(async (data, context) => {
       "invalid-argument",
       "The function must be called with argument `gameId` to be fetched at `/games/:gameId`.",
     );
+  }
+
+  if (
+    (await getDatabase().ref(`games/${gameId}/mode`).once("value")).val() ===
+    "party"
+  ) {
+    return { restored: false };
   }
 
   try {
