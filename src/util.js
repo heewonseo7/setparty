@@ -82,6 +82,12 @@ export const modes = {
 
 export const roomModes = {
   ...modes,
+  versus: {
+    name: "Versus",
+    color: "blue",
+    description: "Race to finish your own deck before your opponents.",
+    setType: "Set",
+  },
   party: {
     name: "Party",
     color: "orange",
@@ -363,7 +369,7 @@ export function formatTime(t, hideSubsecond) {
 /** Returns true if a game actually has hints enabled. */
 export function hasHint(game) {
   return (
-    game.mode !== "party" &&
+    !["party", "versus"].includes(game.mode) &&
     game.enableHint &&
     game.users &&
     Object.keys(game.users).length === 1 &&

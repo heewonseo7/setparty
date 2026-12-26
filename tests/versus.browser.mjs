@@ -1,0 +1,240 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { chromium } from "playwright";
+
+const projectId = "demo-setparty";
+const url = "http://127.0.0.1:5173";
+
+if (
+  !process.env.FIREBASE_DATABASE_EMULATOR_HOST ||
+  !process.env.FIREBASE_AUTH_EMULATOR_HOST
+)
+  throw new Error("Run this test with the Firebase emulator suite.");
+
+const require = createRequire(
+  new URL("../functions/package.json", import.meta.url),
+);
+const adminApp = require("firebase-admin/app");
+const adminDatabase = require("firebase-admin/database");
+const { listSets } = require("../functions/lib/party.js");
+
+async function until(read, description, timeout = 30000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const value = await read();
+    if (value) return value;
+    await sleep(75);
+  }
+  throw new Error(`Timed out waiting for ${description}`);
+}
+
+test(
+  "two browsers race independent decks, refresh, finish, and rematch",
+  { timeout: 240000 },
+  async (t) => {
+    const admin = adminApp.initializeApp(
+      {
+        projectId,
+        databaseURL: `https://${projectId}.firebaseio.com`,
+      },
+      "browser-test",
+    );
+    const db = adminDatabase.getDatabase(admin);
+    const read = async (path) => (await db.ref(path).once("value")).val();
+    const server = spawn(
+      process.execPath,
+      [
+        "node_modules/vite/bin/vite.js",
+        "preview",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5173",
+        "--strictPort",
+      ],
+      { stdio: "inherit" },
+    );
+    t.after(async () => {
+      server.kill();
+      await adminApp.deleteApp(admin);
+    });
+    await until(async () => {
+      try {
+        return (await fetch(url)).ok;
+      } catch {
+        return false;
+      }
+    }, "Vite preview");
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const pages = await Promise.all(
+      Array.from({ length: 2 }, async () => {
+        const context = await browser.newContext({
+          viewport: { width: 1280, height: 900 },
+        });
+        await context.addInitScript(() => {
+          localStorage.setItem("welcome-v2", "returning-user");
+          localStorage.setItem("volume", "off");
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(15000);
+        page.on("pageerror", (error) => t.diagnostic(error.message));
+        return page;
+      }),
+    );
+    const [host, guest] = pages;
+
+    try {
+      await host.goto(url);
+      await host.getByRole("button", { name: "New private game" }).click();
+      await host.waitForURL("**/room/*");
+      const gameId = new URL(host.url()).pathname.split("/").at(-1);
+      await host
+        .getByRole("radiogroup", { name: "Game mode" })
+        .locator('input[value="versus"]')
+        .check();
+      await until(
+        async () => (await read(`games/${gameId}/mode`)) === "versus",
+        "versus mode",
+      );
+
+      const start = host
+        .getByRole("button")
+        .filter({ hasText: /^Start game$/i });
+      assert.equal(await start.isEnabled(), false);
+      await guest.goto(host.url());
+      await until(
+        async () =>
+          Object.keys((await read(`games/${gameId}/users`)) ?? {}).length === 2,
+        "two joined players",
+      );
+      await start.click();
+      await Promise.all(pages.map((page) => page.waitForURL("**/game/*")));
+      const room = await read(`games/${gameId}`);
+      const hostUid = room.host;
+      const guestUid = Object.keys(room.users).find((uid) => uid !== hostUid);
+      const racePath = `versus/${gameId}/race`;
+      const readBoard = (uid) => read(`versus/${gameId}/boards/${uid}`);
+      async function ready(page, revision) {
+        await page
+          .locator(
+            `[data-testid="versus-board"][data-revision="${revision}"][data-ready="true"]`,
+          )
+          .waitFor();
+      }
+      async function currentPlayer(uid) {
+        return (await read(racePath)).players[uid];
+      }
+      async function waitRevision(uid, revision) {
+        await until(
+          async () => (await currentPlayer(uid)).revision === revision,
+          `player revision ${revision}`,
+        );
+      }
+      async function pressCards(page, board, cards) {
+        await page.getByTestId("versus-status").click();
+        for (const card of cards) {
+          await page.keyboard.press(
+            "123qweasdzxcrtyfghvbnuiojkl"[board.indexOf(card)],
+          );
+        }
+      }
+      async function clickCards(page, cards) {
+        for (const card of cards) {
+          await page
+            .getByTestId("versus-board")
+            .locator(`[data-card="${card}"]`)
+            .click();
+        }
+      }
+      await Promise.all([ready(host, 0), ready(guest, 0)]);
+      const original = await readBoard(hostUid);
+      assert.deepEqual(original, await readBoard(guestUid));
+      const cards = listSets(original.cards)[0];
+
+      await clickCards(host, cards);
+      await waitRevision(hostUid, 1);
+      assert.equal((await currentPlayer(hostUid)).setsFound, 1);
+      assert.deepEqual(await readBoard(guestUid), original);
+      await host
+        .getByTestId("versus-racer")
+        .filter({ hasText: "(You)" })
+        .filter({ hasText: /1 set · 78 cards left/ })
+        .waitFor();
+      await host.reload();
+      await ready(host, 1);
+      await host
+        .getByTestId("versus-racer")
+        .filter({ hasText: "(You)" })
+        .filter({ hasText: /1 set · 78 cards left/ })
+        .waitFor();
+
+      // The guest may submit the exact same set, independently.
+      await pressCards(guest, original.cards, cards);
+      await waitRevision(guestUid, 1);
+      assert.equal((await currentPlayer(guestUid)).setsFound, 1);
+
+      async function solve(page, uid) {
+        for (let i = 0; i < 27; i++) {
+          const player = await currentPlayer(uid);
+          if (player.status !== "racing") return;
+          const board = await readBoard(uid);
+          await ready(page, board.revision);
+          const answer = listSets(board.cards)[0];
+          assert.ok(answer);
+          await pressCards(page, board.cards, answer);
+          await waitRevision(uid, board.revision + 1);
+        }
+        assert.equal((await currentPlayer(uid)).status, "finished");
+      }
+
+      await solve(host, hostUid);
+      await host
+        .getByTestId("versus-status")
+        .filter({ hasText: "You won!" })
+        .waitFor();
+      assert.equal((await read(racePath)).phase, "live");
+      await solve(guest, guestUid);
+      await guest
+        .getByTestId("versus-status")
+        .filter({ hasText: "You finished in #2" })
+        .waitFor();
+      const race = await read(racePath);
+      assert.equal(race.winner, hostUid);
+      assert.equal(race.phase, "done");
+      assert.equal(race.players[guestUid].place, 2);
+      await until(
+        async () => (await read(`games/${gameId}/status`)) === "done",
+        "completed room",
+      );
+
+      await Promise.all(
+        pages.map((page) =>
+          page.getByRole("button", { name: "Play Again" }).click(),
+        ),
+      );
+      await Promise.all(
+        pages.map((page) => page.waitForURL(`**/room/${gameId}-1`)),
+      );
+      const rematch = await until(async () => {
+        const next = await read(`games/${gameId}-1`);
+        return Object.keys(next?.users ?? {}).length === 2 ? next : null;
+      }, "rematch");
+      assert.equal(rematch.mode, "versus");
+      assert.equal(rematch.status, "waiting");
+    } catch (error) {
+      for (const [index, page] of pages.entries()) {
+        t.diagnostic(
+          `Player ${index + 1} (${page.url()}): ${await page
+            .locator("body")
+            .innerText()
+            .catch(() => "No page")}`,
+        );
+      }
+      throw error;
+    }
+  },
+);

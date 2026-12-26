@@ -33,6 +33,7 @@ import {
 import LoadingPage from "./LoadingPage";
 import NotFoundPage from "./NotFoundPage";
 import PartyPage from "./PartyPage";
+import VersusPage from "./VersusPage";
 
 const useStyles = makeStyles((theme) => ({
   sideColumn: {
@@ -510,6 +511,7 @@ function GameRoute({ gameId }) {
   if (loading) return <LoadingPage />;
   if (!game) return <NotFoundPage />;
   if (game.mode === "party") return <PartyPage gameId={gameId} game={game} />;
+  if (game.mode === "versus") return <VersusPage gameId={gameId} game={game} />;
   return <ClassicGamePage gameId={gameId} game={game} />;
 }
 

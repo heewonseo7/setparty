@@ -54,7 +54,8 @@
     "lint": "eslint src",
     "test": "vitest",
     "format": "prettier --write .",
-    "test:party:integration": "firebase emulators:exec --only auth,database,functions --project demo-setparty \"node --test --test-force-exit tests/party.integration.mjs\""
+    "test:party:integration": "firebase emulators:exec --only auth,database,functions --project demo-setparty \"node --test --test-force-exit tests/party.integration.mjs\"",
+    "test:versus:integration": "firebase emulators:exec --only auth,database,functions --project demo-setparty \"node --test --test-force-exit tests/versus.integration.mjs\""
   },
   "browserslist": [
     ">0.2%",

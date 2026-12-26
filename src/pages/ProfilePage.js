@@ -63,6 +63,19 @@ function gameWithScores(game, gameData) {
       rounds: gameData?.round,
     };
   }
+  if (game.mode === "versus") {
+    return {
+      ...game,
+      scores: Object.fromEntries(
+        Object.entries(gameData?.players ?? {}).map(([uid, player]) => [
+          uid,
+          player.setsFound,
+        ]),
+      ),
+      raceResults: gameData?.players,
+      winner: gameData?.winner,
+    };
+  }
   if (gameData) {
     const { scores } = computeState(gameData, game.mode || "normal");
     return { ...game, scores };
@@ -113,7 +126,9 @@ function ProfilePage() {
           ? gameIds.map((gameId, i) =>
               gameVals[i]?.mode === "party"
                 ? `parties/${gameId}`
-                : `gameData/${gameId}`,
+                : gameVals[i]?.mode === "versus"
+                  ? `versus/${gameId}/race`
+                  : `gameData/${gameId}`,
             )
           : [],
       [gameIds, gameVals],
@@ -129,7 +144,7 @@ function ProfilePage() {
       // Populate archived game data lazily if needed.
       if (
         gameVals[i]?.status === "done" &&
-        gameVals[i].mode !== "party" &&
+        !["party", "versus"].includes(gameVals[i].mode) &&
         !gameDataVals[i] &&
         !staleGamesFetched.current.has(gameIds[i])
       ) {
@@ -212,9 +227,9 @@ function ProfilePage() {
                 </Select>
               </div>
             </div>
-            {modeVariant === "party" ? (
+            {["party", "versus"].includes(modeVariant) ? (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                Party games are unrated.
+                {roomModes[modeVariant].name} games are unrated.
               </Typography>
             ) : loadingStats ? (
               <Loading />
@@ -229,6 +244,7 @@ function ProfilePage() {
           handleClickGame={handleClickGame}
           gamesWithScores={gamesWithScores}
           party={modeVariant === "party"}
+          versus={modeVariant === "versus"}
         />
       </Paper>
     </Container>

@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import useFirebaseRef from "./useFirebaseRef";
 
 // Firebase supplies the offset from the local clock to the database clock.
-// Never begin a round or submit an answer while disconnected.
-function usePartyClock() {
+// Never begin a game or submit an answer while disconnected.
+function useServerClock() {
   const [offset, loadingOffset] = useFirebaseRef(".info/serverTimeOffset");
   const [connected] = useFirebaseRef(".info/connected");
   const [localNow, setLocalNow] = useState(Date.now);
@@ -23,4 +23,4 @@ function usePartyClock() {
   };
 }
 
-export default usePartyClock;
+export default useServerClock;

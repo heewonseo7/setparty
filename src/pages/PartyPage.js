@@ -21,7 +21,7 @@ import firebase, { createGame } from "../firebase";
 import useFirebaseRef from "../hooks/useFirebaseRef";
 import useKeydown from "../hooks/useKeydown";
 import usePartyAdvance from "../hooks/usePartyAdvance";
-import usePartyClock from "../hooks/usePartyClock";
+import useServerClock from "../hooks/useServerClock";
 import {
   PARTY_CONFIG,
   canSubmitPartyGuess,
@@ -127,7 +127,7 @@ function PartyRound({ gameId, game, party }) {
   const user = useContext(UserContext);
   const player = party.players[user.id];
   const participant = !!player;
-  const { now, offset } = usePartyClock();
+  const { now, offset } = useServerClock();
   const live = party.phase === "live";
   const ended = party.phase === "done";
   const [attempts, loadingAttempts] = useFirebaseRef(

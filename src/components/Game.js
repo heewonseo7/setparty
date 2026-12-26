@@ -53,6 +53,7 @@ function Game({
   // Calculate widths and heights in pixels to fit cards in the game container
   // (The default value for `gameWidth` is a hack since we don't know the
   //  actual dimensions of the game container on initial render)
+  const independent = gameMode === "party" || gameMode === "versus";
   const gameWidth = gameDimensions ? gameDimensions.width : 200;
   const numCards = board.length;
 
@@ -148,7 +149,7 @@ function Game({
         transform: `translate(${cards[c].positionX}px, ${cards[c].positionY}px) rotate(${rotateAmount})`,
         opacity: cards[c].opacity,
       },
-      immediate: gameMode === "party",
+      immediate: independent,
       config: {
         tension: 64,
         friction: 14,
@@ -170,7 +171,7 @@ function Game({
         event.preventDefault();
         const index = shortcuts.indexOf(key.toLowerCase());
         if (index < board.length) {
-          if (!disabled && !(gameMode === "party" && event.repeat))
+          if (!disabled && !(independent && event.repeat))
             onClick(board[index]);
         }
       } else if (
@@ -211,12 +212,12 @@ function Game({
         position: "relative",
         overflow: "hidden",
         width: "100%",
-        height: gameHeight + (gameMode === "party" ? 0 : 19),
-        transition: gameMode === "party" ? "none" : "height 0.75s",
+        height: gameHeight + (independent ? 0 : 19),
+        transition: independent ? "none" : "height 0.75s",
       }}
       ref={gameEl}
     >
-      {gameMode !== "party" && (
+      {!independent && (
         <Typography
           variant="caption"
           align="center"
@@ -254,7 +255,7 @@ function Game({
         >
           <ResponsiveSetCard
             value={card}
-            immediate={gameMode === "party"}
+            immediate={independent}
             width={cardWidth}
             background={cards[card].background}
             active={selected.includes(card)}

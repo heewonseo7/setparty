@@ -26,7 +26,10 @@ const hintTip =
 function GameSettings({ game, gameId, userId, onError }) {
   const classes = useStyles();
   const editable =
-    userId === game.host && game.status === "waiting" && !game.partyStarting;
+    userId === game.host &&
+    game.status === "waiting" &&
+    !game.partyStarting &&
+    !game.versusStarting;
 
   function updateSetting(key, value) {
     firebase
@@ -102,6 +105,11 @@ function GameSettings({ game, gameId, userId, onError }) {
             />
           </RadioGroup>
         </>
+      ) : gameMode === "versus" ? (
+        <Typography variant="body2" color="text.secondary" align="center">
+          Race through identical starting decks independently. The first player
+          to finish wins.
+        </Typography>
       ) : (
         <Tooltip arrow placement="left" title={hintTip}>
           <FormControlLabel
