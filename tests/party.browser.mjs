@@ -50,7 +50,7 @@ async function clickCards(page, cards) {
 }
 
 async function pressCards(page, board, cards) {
-  await page.locator("body").click({ position: { x: 2, y: 2 } });
+  await page.getByTestId("party-status").click();
   for (const card of cards)
     await page.keyboard.press("123qweasdzxc"[board.indexOf(card)]);
 }
