@@ -89,7 +89,7 @@ test(
 
     try {
       await host.goto(url);
-      await host.getByRole("heading", { name: "setparty" }).waitFor();
+      await host.getByRole("heading", { name: "setparty", level: 1 }).waitFor();
       assert.equal(
         await host
           .locator("body")
@@ -105,7 +105,7 @@ test(
         2,
       );
       await host.getByRole("link", { name: "Play now" }).click();
-      await host.getByRole("heading", { name: "setparty" }).waitFor();
+      await host.getByRole("heading", { name: "setparty", level: 1 }).waitFor();
       // Check the room-code flow on a narrow screen; restore desktop before playing.
       await guest.setViewportSize({ width: 390, height: 844 });
       await host.getByRole("button", { name: "New private game" }).click();
@@ -126,7 +126,9 @@ test(
       assert.equal(await start.isEnabled(), false);
       const code = await host.getByTestId("room-code").textContent();
       await guest.goto(url);
-      await guest.getByRole("heading", { name: "setparty" }).waitFor();
+      await guest
+        .getByRole("heading", { name: "setparty", level: 1 })
+        .waitFor();
       assert.equal(
         await guest
           .locator("body")

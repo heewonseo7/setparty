@@ -77,6 +77,7 @@ function Navbar({
       <Toolbar variant="dense" sx={{ gap: { xs: 0, sm: 0.5 }, minHeight: 56 }}>
         <Typography
           variant="h6"
+          component="div"
           sx={{
             flexGrow: 1,
             whiteSpace: "nowrap",
