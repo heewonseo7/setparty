@@ -49,8 +49,8 @@ export type VersusAction =
   | { action: "guess"; cards: [string, string, string]; revision: number }
   | { action: "forfeit" };
 
-export type VersusOutcome =
-  "correct" | "wrong" | "stale" | "not-started" | "inactive" | "forfeited";
+type GuessOutcome = "correct" | "wrong" | "stale" | "not-started";
+export type VersusOutcome = GuessOutcome | "inactive" | "forfeited";
 
 function visibleSize(deck: string[], minimum: number) {
   let size = Math.min(deck.length, minimum);
@@ -170,18 +170,16 @@ export function applyVersusAction(
       outcome = "correct";
       if (!findSet(nextDeck, "normal")) {
         progress.status = "finished";
+        const finishers = Object.values(state.race.players).filter(
+          (racer) => racer.status === "finished",
+        );
+        const finishTimes = finishers.map((racer) => racer.finishedAt ?? 0);
         progress.finishedAt = Math.max(
           now,
           state.race.startsAt,
-          ...Object.values(state.race.players).map(
-            (racer) => racer.finishedAt ?? 0,
-          ),
+          ...finishTimes,
         );
-        progress.place =
-          1 +
-          Object.values(state.race.players).filter(
-            (racer) => racer.status === "finished",
-          ).length;
+        progress.place = finishers.length + 1;
       }
     }
   }
