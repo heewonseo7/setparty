@@ -3,7 +3,7 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { lightGreen } from "@mui/material/colors";
 import { animated, useSprings } from "@react-spring/web";
-import { useContext } from "react";
+import { memo, useContext } from "react";
 import useSound from "use-sound";
 
 import layoutSfx from "../assets/layoutChangeSound.mp3";
@@ -25,6 +25,7 @@ function Game({
   gameMode,
   answer,
   lastSet,
+  disabled = false,
 }) {
   const {
     keyboardLayout,
@@ -147,6 +148,7 @@ function Game({
         transform: `translate(${cards[c].positionX}px, ${cards[c].positionY}px) rotate(${rotateAmount})`,
         opacity: cards[c].opacity,
       },
+      immediate: gameMode === "party",
       config: {
         tension: 64,
         friction: 14,
@@ -168,7 +170,8 @@ function Game({
         event.preventDefault();
         const index = shortcuts.indexOf(key.toLowerCase());
         if (index < board.length) {
-          onClick(board[index]);
+          if (!disabled && !(gameMode === "party" && event.repeat))
+            onClick(board[index]);
         }
       } else if (
         key.toLowerCase() === keyboardLayoutDesc.orientationChangeKey
@@ -208,26 +211,28 @@ function Game({
         position: "relative",
         overflow: "hidden",
         width: "100%",
-        height: gameHeight + 19,
-        transition: "height 0.75s",
+        height: gameHeight + (gameMode === "party" ? 0 : 19),
+        transition: gameMode === "party" ? "none" : "height 0.75s",
       }}
       ref={gameEl}
     >
-      <Typography
-        variant="caption"
-        align="center"
-        style={{
-          position: "absolute",
-          left:
-            isLandscape && lastSet.length
-              ? `${gamePadding + (isHorizontal ? cardHeight : cardWidth) / 2}px`
-              : 0,
-          bottom: gamePadding,
-          width: "100%",
-        }}
-      >
-        <strong>{unplayed.length}</strong> cards remaining in the deck
-      </Typography>
+      {gameMode !== "party" && (
+        <Typography
+          variant="caption"
+          align="center"
+          style={{
+            position: "absolute",
+            left:
+              isLandscape && lastSet.length
+                ? `${gamePadding + (isHorizontal ? cardHeight : cardWidth) / 2}px`
+                : 0,
+            bottom: gamePadding,
+            width: "100%",
+          }}
+        >
+          <strong>{unplayed.length}</strong> cards remaining in the deck
+        </Typography>
+      )}
       {gameMode === "setchain" && lastSet.length ? (
         <Divider
           orientation={isLandscape ? "vertical" : "horizontal"}
@@ -249,10 +254,13 @@ function Game({
         >
           <ResponsiveSetCard
             value={card}
+            immediate={gameMode === "party"}
             width={cardWidth}
             background={cards[card].background}
             active={selected.includes(card)}
-            onClick={cards[card].inplay ? () => onClick(card) : null}
+            onClick={
+              cards[card].inplay && !disabled ? () => onClick(card) : null
+            }
           />
         </animated.div>
       ))}
@@ -260,4 +268,4 @@ function Game({
   );
 }
 
-export default Game;
+export default memo(Game);

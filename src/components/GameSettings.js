@@ -3,10 +3,12 @@ import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import Switch from "@mui/material/Switch";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
 import makeStyles from "@mui/styles/makeStyles";
 
 import firebase from "../firebase";
-import { hasHint, modes } from "../util";
+import { PARTY_CONFIG } from "../party";
+import { hasHint, roomModes } from "../util";
 
 const useStyles = makeStyles(() => ({
   settings: {
@@ -21,15 +23,17 @@ const hintTip =
   "Practice mode where you can get hints to help you find Sets. " +
   "Only available in private games with a single player, and not counted in total stats.";
 
-function GameSettings({ game, gameId, userId }) {
+function GameSettings({ game, gameId, userId, onError }) {
   const classes = useStyles();
+  const editable =
+    userId === game.host && game.status === "waiting" && !game.partyStarting;
 
-  function handleChangeMode(event) {
-    firebase.database().ref(`games/${gameId}/mode`).set(event.target.value);
-  }
-
-  function toggleHint() {
-    firebase.database().ref(`games/${gameId}/enableHint`).set(!game.enableHint);
+  function updateSetting(key, value) {
+    firebase
+      .database()
+      .ref(`games/${gameId}/${key}`)
+      .set(value)
+      .catch((error) => onError(error.message));
   }
 
   const gameMode = game.mode || "normal";
@@ -38,46 +42,80 @@ function GameSettings({ game, gameId, userId }) {
     <div className={classes.settings}>
       <RadioGroup
         row
+        aria-label="Game mode"
         sx={{ justifyContent: "center" }}
         value={gameMode}
-        onChange={handleChangeMode}
+        onChange={(event) => updateSetting("mode", event.target.value)}
       >
-        {Object.keys(modes).map((mode) => (
+        {Object.keys(roomModes).map((mode) => (
           <Tooltip
             key={mode}
             arrow
             placement="left"
-            title={modes[mode].description}
+            title={roomModes[mode].description}
           >
             <FormControlLabel
               value={mode}
               control={<Radio size="small" sx={{ width: 32, height: 32 }} />}
-              disabled={userId !== game.host}
-              label={modes[mode].name}
+              disabled={!editable}
+              label={roomModes[mode].name}
               slotProps={{ typography: { variant: "body2" } }}
             />
           </Tooltip>
         ))}
       </RadioGroup>
 
-      <Tooltip arrow placement="left" title={hintTip}>
-        <FormControlLabel
-          control={
-            <Switch
-              size="small"
-              checked={hasHint(game)}
-              onChange={toggleHint}
+      {gameMode === "party" ? (
+        <>
+          <Typography variant="body2" color="text.secondary" align="center">
+            Find any set before time runs out. You have{" "}
+            {PARTY_CONFIG.initialLives} lives, and each wrong guess costs{" "}
+            {PARTY_CONFIG.wrongPenaltyMs / 1000} seconds. The last player
+            standing wins.
+          </Typography>
+          <RadioGroup
+            row
+            aria-label="Party speed"
+            value={game.partySpeed ?? "normal"}
+            onChange={(event) =>
+              updateSetting("partySpeed", event.target.value)
+            }
+          >
+            <FormControlLabel
+              value="normal"
+              control={<Radio size="small" />}
+              disabled={!editable}
+              label="Normal speed"
             />
-          }
-          label="Enable Hints"
-          disabled={
-            Object.keys(game.users || {}).length > 1 ||
-            game.access !== "private"
-          }
-          slotProps={{ typography: { variant: "body2" } }}
-          sx={{ my: 0.25 }}
-        />
-      </Tooltip>
+            <FormControlLabel
+              value="chill"
+              control={<Radio size="small" />}
+              disabled={!editable}
+              label="Chill (2× time)"
+            />
+          </RadioGroup>
+        </>
+      ) : (
+        <Tooltip arrow placement="left" title={hintTip}>
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                checked={!!hasHint(game)}
+                onChange={() => updateSetting("enableHint", !game.enableHint)}
+              />
+            }
+            label="Enable Hints"
+            disabled={
+              !editable ||
+              Object.keys(game.users || {}).length > 1 ||
+              game.access !== "private"
+            }
+            slotProps={{ typography: { variant: "body2" } }}
+            sx={{ my: 0.25 }}
+          />
+        </Tooltip>
+      )}
     </div>
   );
 }

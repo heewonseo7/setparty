@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import firebase from "../firebase";
 
@@ -24,15 +24,17 @@ function useFirebaseRefs(paths, once = false) {
     };
   }, [paths, once]);
 
-  const results = [];
-  for (const path of paths) {
-    if (path in values) {
-      results.push(values[path]);
-    } else {
-      return [null, true];
+  return useMemo(() => {
+    const results = [];
+    for (const path of paths) {
+      if (path in values) {
+        results.push(values[path]);
+      } else {
+        return [null, true];
+      }
     }
-  }
-  return [results, false];
+    return [results, false];
+  }, [paths, values]);
 }
 
 export default useFirebaseRefs;

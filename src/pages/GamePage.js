@@ -32,6 +32,7 @@ import {
 } from "../util";
 import LoadingPage from "./LoadingPage";
 import NotFoundPage from "./NotFoundPage";
+import PartyPage from "./PartyPage";
 
 const useStyles = makeStyles((theme) => ({
   sideColumn: {
@@ -70,10 +71,9 @@ const useStyles = makeStyles((theme) => ({
   },
 }));
 
-function GamePage() {
+function ClassicGamePage({ gameId, game }) {
   const user = useContext(UserContext);
   const { volume } = useContext(SettingsContext);
-  const { id: gameId } = useParams();
   const classes = useStyles();
 
   const [waiting, setWaiting] = useState(false);
@@ -83,7 +83,6 @@ function GamePage() {
   const [numHints, setNumHints] = useState(0);
   const [fetchingStaleGame, setFetchingStaleGame] = useState("not-stale");
 
-  const [game, loadingGame] = useFirebaseRef(`games/${gameId}`);
   const [gameData, loadingGameData] = useFirebaseRef(`gameData/${gameId}`);
   const [playSuccess] = useSound(foundSfx);
   const [playFail] = useSound(failSfx);
@@ -97,7 +96,7 @@ function GamePage() {
   // Terminate the game if no sets are remaining
   const finishing = useRef(false);
   useEffect(() => {
-    if (!loadingGame && !loadingGameData && game && gameData) {
+    if (!loadingGameData && game && gameData) {
       const gameMode = game.mode || "normal";
       const { current, history } = computeState(gameData, gameMode);
       if (game.status === "ingame" && !finishing.current) {
@@ -131,7 +130,7 @@ function GamePage() {
 
   // Try to fetch the game from cloud storage, if archived due to being stale.
   useEffect(() => {
-    if (!loadingGame && !loadingGameData) {
+    if (!loadingGameData) {
       if (game && gameData) {
         if (fetchingStaleGame !== "not-stale") {
           setFetchingStaleGame("not-stale");
@@ -149,7 +148,7 @@ function GamePage() {
         }
       }
     }
-  }, [loadingGame, loadingGameData, game, gameData, fetchingStaleGame, gameId]);
+  }, [loadingGameData, game, gameData, fetchingStaleGame, gameId]);
 
   useKeydown((event) => {
     if (
@@ -164,7 +163,6 @@ function GamePage() {
   if (redirect) return <Navigate push to={redirect} />;
 
   if (
-    loadingGame ||
     loadingGameData ||
     ((!game || !gameData) && fetchingStaleGame !== "failed")
   ) {
@@ -505,6 +503,19 @@ function GamePage() {
       </Grid>
     </Container>
   );
+}
+
+function GameRoute({ gameId }) {
+  const [game, loading] = useFirebaseRef(`games/${gameId}`);
+  if (loading) return <LoadingPage />;
+  if (!game) return <NotFoundPage />;
+  if (game.mode === "party") return <PartyPage gameId={gameId} game={game} />;
+  return <ClassicGamePage gameId={gameId} game={game} />;
+}
+
+function GamePage() {
+  const { id: gameId } = useParams();
+  return <GameRoute key={gameId} gameId={gameId} />;
 }
 
 export default GamePage;

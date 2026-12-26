@@ -18,7 +18,7 @@ import UserStatistics from "../components/UserStatistics";
 import firebase, { fetchStaleGame } from "../firebase";
 import useFirebaseRefs from "../hooks/useFirebaseRefs";
 import useStats from "../hooks/useStats";
-import { computeState, hasHint, modes } from "../util";
+import { computeState, hasHint, roomModes } from "../util";
 import LoadingPage from "./LoadingPage";
 
 const datasetVariants = {
@@ -55,6 +55,14 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 function gameWithScores(game, gameData) {
+  if (game.mode === "party") {
+    return {
+      ...game,
+      scores: null,
+      winner: gameData?.winner,
+      rounds: gameData?.round,
+    };
+  }
   if (gameData) {
     const { scores } = computeState(gameData, game.mode || "normal");
     return { ...game, scores };
@@ -99,7 +107,17 @@ function ProfilePage() {
     true,
   );
   const [gameDataVals, loadingGameDataVals] = useFirebaseRefs(
-    useMemo(() => gameIds.map((gameId) => `gameData/${gameId}`), [gameIds]),
+    useMemo(
+      () =>
+        gameVals
+          ? gameIds.map((gameId, i) =>
+              gameVals[i]?.mode === "party"
+                ? `parties/${gameId}`
+                : `gameData/${gameId}`,
+            )
+          : [],
+      [gameIds, gameVals],
+    ),
   );
 
   /** @type {import("react").MutableRefObject<Set<string>>} */
@@ -110,7 +128,8 @@ function ProfilePage() {
     for (let i = 0; i < gameIds.length; i++) {
       // Populate archived game data lazily if needed.
       if (
-        gameVals[i].status === "done" &&
+        gameVals[i]?.status === "done" &&
+        gameVals[i].mode !== "party" &&
         !gameDataVals[i] &&
         !staleGamesFetched.current.has(gameIds[i])
       ) {
@@ -131,7 +150,7 @@ function ProfilePage() {
   if (!loadingGameVals && !loadingGameDataVals) {
     gamesWithScores = {};
     for (let i = 0; i < gameIds.length; i++) {
-      if (gameVals[i].status === "done") {
+      if (gameVals[i]?.status === "done" && gameVals[i].users) {
         const game = gameWithScores(gameVals[i], gameDataVals[i]);
         if (
           datasetVariants[variant].filterFn(game) &&
@@ -173,7 +192,7 @@ function ProfilePage() {
                   style={{ marginRight: "1em" }}
                   color="secondary"
                 >
-                  {Object.entries(modes).map(([key, { name }]) => (
+                  {Object.entries(roomModes).map(([key, { name }]) => (
                     <MenuItem key={key} value={key}>
                       <Typography variant="body2">{name}</Typography>
                     </MenuItem>
@@ -193,7 +212,11 @@ function ProfilePage() {
                 </Select>
               </div>
             </div>
-            {loadingStats ? (
+            {modeVariant === "party" ? (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                Party games are unrated.
+              </Typography>
+            ) : loadingStats ? (
               <Loading />
             ) : (
               <UserStatistics stats={stats[modeVariant]} variant={variant} />
@@ -205,6 +228,7 @@ function ProfilePage() {
           userId={userId}
           handleClickGame={handleClickGame}
           gamesWithScores={gamesWithScores}
+          party={modeVariant === "party"}
         />
       </Paper>
     </Container>

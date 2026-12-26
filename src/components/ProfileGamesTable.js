@@ -11,7 +11,7 @@ import { amber, grey } from "@mui/material/colors";
 import { useTheme } from "@mui/material/styles";
 import makeStyles from "@mui/styles/makeStyles";
 
-import { colors, formatTime, modes } from "../util";
+import { colors, formatTime, roomModes } from "../util";
 import ElapsedTime from "./ElapsedTime";
 import Loading from "./Loading";
 import User from "./User";
@@ -53,7 +53,12 @@ const useStyles = makeStyles((theme) => ({
   },
 }));
 
-function ProfileGamesTable({ userId, gamesWithScores, handleClickGame }) {
+function ProfileGamesTable({
+  userId,
+  gamesWithScores,
+  handleClickGame,
+  party,
+}) {
   const classes = useStyles();
   const theme = useTheme();
 
@@ -75,7 +80,7 @@ function ProfileGamesTable({ userId, gamesWithScores, handleClickGame }) {
             <TableCell>Host</TableCell>
             <TableCell>Players</TableCell>
             <TableCell>Mode</TableCell>
-            <TableCell>Num. Sets</TableCell>
+            <TableCell>{party ? "Rounds" : "Num. Sets"}</TableCell>
             <TableCell>Length</TableCell>
             <TableCell className={classes.vanishingTableCell}>
               Created
@@ -87,7 +92,7 @@ function ProfileGamesTable({ userId, gamesWithScores, handleClickGame }) {
           {Object.entries(gamesWithScores)
             .sort(([, g1], [, g2]) => g2.createdAt - g1.createdAt)
             .map(([gameId, game]) => {
-              const modeInfo = modes[game.mode || "normal"];
+              const modeInfo = roomModes[game.mode || "normal"];
               return (
                 <TableRow key={gameId} onClick={() => handleClickGame(gameId)}>
                   <TableCell>
@@ -105,7 +110,11 @@ function ProfileGamesTable({ userId, gamesWithScores, handleClickGame }) {
                     {modeInfo.name}
                   </TableCell>
                   <TableCell>
-                    {game.scores ? game.scores[userId] || 0 : "—"}
+                    {party
+                      ? (game.rounds ?? "—")
+                      : game.scores
+                        ? game.scores[userId] || 0
+                        : "—"}
                   </TableCell>
                   <TableCell>
                     {formatTime(game.endedAt - game.startedAt)}
@@ -114,11 +123,13 @@ function ProfileGamesTable({ userId, gamesWithScores, handleClickGame }) {
                     <ElapsedTime value={game.createdAt} />
                   </TableCell>
                   <TableCell>
-                    {game.scores &&
-                      game.scores[userId] ===
-                        Math.max(0, ...Object.values(game.scores)) && (
-                        <StarIcon className={classes.starIcon} />
-                      )}
+                    {(party
+                      ? game.winner === userId
+                      : game.scores &&
+                        game.scores[userId] ===
+                          Math.max(0, ...Object.values(game.scores))) && (
+                      <StarIcon className={classes.starIcon} />
+                    )}
                   </TableCell>
                 </TableRow>
               );

@@ -60,7 +60,9 @@ function ResponsiveSymbol(props) {
       width={props.size}
       height={2 * props.size}
       viewBox="0 0 200 400"
-      style={{ transition: "width 0.5s, height 0.5s" }}
+      style={{
+        transition: props.immediate ? "none" : "width 0.5s, height 0.5s",
+      }}
     >
       <use
         href={"#" + shape}
@@ -100,9 +102,10 @@ function ResponsiveSetCard(props) {
         margin: margin,
         borderRadius: margin,
         background,
-        transition: "width 0.5s, height 0.5s",
+        transition: props.immediate ? "none" : "width 0.5s, height 0.5s",
       }}
       onClick={onClick}
+      data-card={value}
     >
       {[...Array(number + 1)].map((_, i) => (
         <ResponsiveSymbol
@@ -111,6 +114,7 @@ function ResponsiveSetCard(props) {
           shape={shape}
           shade={shade}
           size={Math.round(contentHeight * 0.36)}
+          immediate={props.immediate}
           colorOverride={props.colorOverride}
         />
       ))}
