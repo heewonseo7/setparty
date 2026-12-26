@@ -14,8 +14,7 @@ const useStyles = makeStyles(() => ({
   settings: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "center",
-    paddingInline: 4,
+    alignItems: "flex-start",
   },
 }));
 
@@ -46,7 +45,7 @@ function GameSettings({ game, gameId, userId, onError }) {
       <RadioGroup
         row
         aria-label="Game mode"
-        sx={{ justifyContent: "center" }}
+        sx={{ justifyContent: "flex-start" }}
         value={gameMode}
         onChange={(event) => updateSetting("mode", event.target.value)}
       >
@@ -63,12 +62,23 @@ function GameSettings({ game, gameId, userId, onError }) {
               control={
                 <Radio
                   size="small"
-                  inputProps={{ "aria-label": roomModes[mode].name }}
-                  sx={{ width: 32, height: 32 }}
+                  inputProps={{
+                    "aria-label":
+                      mode === "normal" ? "Classic" : roomModes[mode].name,
+                  }}
+                  sx={(theme) => ({
+                    width: 32,
+                    height: 32,
+                    "&.Mui-checked": {
+                      color:
+                        theme.custom.modeAccents[mode] ??
+                        theme.palette.primary.main,
+                    },
+                  })}
                 />
               }
               disabled={!editable}
-              label={roomModes[mode].name}
+              label={mode === "normal" ? "Classic" : roomModes[mode].name}
               slotProps={{ typography: { variant: "body2" } }}
             />
           </Tooltip>
@@ -77,7 +87,7 @@ function GameSettings({ game, gameId, userId, onError }) {
 
       {gameMode === "party" ? (
         <>
-          <Typography variant="body2" color="text.secondary" align="center">
+          <Typography variant="body2" color="text.secondary" align="left">
             Find any set before time runs out. You have{" "}
             {PARTY_CONFIG.initialLives} lives, and each wrong guess costs{" "}
             {PARTY_CONFIG.wrongPenaltyMs / 1000} seconds. The last player
@@ -106,7 +116,7 @@ function GameSettings({ game, gameId, userId, onError }) {
           </RadioGroup>
         </>
       ) : gameMode === "versus" ? (
-        <Typography variant="body2" color="text.secondary" align="center">
+        <Typography variant="body2" color="text.secondary" align="left">
           Race through identical starting decks independently. The first player
           to finish wins.
         </Typography>

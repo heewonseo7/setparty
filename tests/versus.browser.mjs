@@ -89,6 +89,17 @@ test(
 
     try {
       await host.goto(url);
+      await host
+        .getByRole("heading", { name: "Play Set with friends." })
+        .waitFor();
+      assert.equal(
+        await host
+          .locator("body")
+          .evaluate((element) => getComputedStyle(element).backgroundColor),
+        "rgb(255, 255, 255)",
+      );
+      // Check the room-code flow on a narrow screen; restore desktop before playing.
+      await guest.setViewportSize({ width: 390, height: 844 });
       await host.getByRole("button", { name: "New private game" }).click();
       await host.waitForURL("**/room/*");
       const gameId = new URL(host.url()).pathname.split("/").at(-1);
@@ -112,6 +123,15 @@ test(
         .fill(code.toLowerCase());
       await guest.getByRole("button", { name: "Join", exact: true }).click();
       await guest.waitForURL("**/room/*");
+      await guest.getByRole("heading", { name: "Waiting room" }).waitFor();
+      assert.equal(
+        await guest
+          .locator("body")
+          .evaluate((element) => element.scrollWidth <= window.innerWidth),
+        true,
+        "waiting room has no mobile horizontal overflow",
+      );
+      await guest.setViewportSize({ width: 1280, height: 900 });
       assert.equal(new URL(guest.url()).pathname, new URL(host.url()).pathname);
       await until(
         async () =>

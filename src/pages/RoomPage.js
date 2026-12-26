@@ -2,11 +2,10 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
-import Grid from "@mui/material/Grid";
+import Divider from "@mui/material/Divider";
 import Paper from "@mui/material/Paper";
-import Tooltip from "@mui/material/Tooltip";
+import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import makeStyles from "@mui/styles/makeStyles";
 import { useContext, useEffect, useRef, useState } from "react";
 import {
   Navigate,
@@ -19,7 +18,6 @@ import Chat from "../components/Chat";
 import GameSettings from "../components/GameSettings";
 import RoomInvite from "../components/RoomInvite";
 import RoomUserList from "../components/RoomUserList";
-import Subheading from "../components/Subheading";
 import { UserContext } from "../context";
 import firebase, { startParty, startVersus } from "../firebase";
 import useFirebaseRef from "../hooks/useFirebaseRef";
@@ -29,30 +27,10 @@ import { VERSUS_CONFIG, versusCanStart } from "../versus";
 import LoadingPage from "./LoadingPage";
 import NotFoundPage from "./NotFoundPage";
 
-const useStyles = makeStyles((theme) => ({
-  subpanel: {
-    background: theme.palette.background.panel,
-    padding: theme.spacing(1),
-    borderRadius: 4,
-  },
-  chatPanel: {
-    display: "flex",
-    flexDirection: "column",
-    height: 400,
-    padding: 8,
-  },
-  modeSelection: {
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-around",
-  },
-}));
-
 function RoomPage() {
   const user = useContext(UserContext);
   const location = useLocation();
   const { id: gameId } = useParams();
-  const classes = useStyles();
   const navigate = useNavigate();
 
   const [leaving, setLeaving] = useState(false);
@@ -166,133 +144,117 @@ function RoomPage() {
       });
   }
   return (
-    <Container sx={{ pb: 2 }}>
-      <Grid container spacing={2}>
-        <Grid item xs={12} sm={4} md={3} order={{ xs: 2, sm: 1 }}>
-          <Paper className={classes.chatPanel}>
-            <Chat title="Game Chat" messageLimit={200} gameId={gameId} />
-          </Paper>
-        </Grid>
-        <Grid item xs={12} sm={8} md={9} order={{ xs: 1, sm: 2 }}>
-          <Paper style={{ padding: 16 }}>
-            <Typography variant="h4" gutterBottom>
-              Waiting Room{" "}
-              <Tooltip
-                placement="right"
-                title={
-                  game.access === "public"
-                    ? "Anyone can join this game."
-                    : "Players with the code or link can join this game."
-                }
+    <Container maxWidth="md" sx={{ py: { xs: 3, sm: 5 } }}>
+      <Box sx={{ maxWidth: 720, mx: "auto" }}>
+        <Stack
+          direction="row"
+          alignItems="baseline"
+          justifyContent="space-between"
+          sx={{ mb: 2 }}
+        >
+          <Typography variant="h4" component="h1">
+            Waiting room
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {game.access === "public" ? "Public room" : "Private room"}
+          </Typography>
+        </Stack>
+        <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+          <RoomInvite
+            code={game.roomCode}
+            expiresAt={game.roomCodeExpiresAt}
+            link={link}
+          />
+          <Divider sx={{ my: 3 }} />
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "1fr 1.4fr" },
+              gap: { xs: 3, sm: 4 },
+            }}
+          >
+            <Box sx={{ minWidth: 0 }}>
+              <Stack
+                direction="row"
+                alignItems="baseline"
+                justifyContent="space-between"
+                gap={1}
               >
-                <span style={{ opacity: 0.4 }}>
-                  [{game.access === "public" ? "Public" : "Private"}]
-                </span>
-              </Tooltip>
-            </Typography>
-            <Grid container spacing={1}>
-              <Grid item xs={12} md={6}>
-                <div className={classes.subpanel}>
-                  <Subheading>Players</Subheading>
-                  <RoomUserList game={game} gameId={gameId} />
-                  {limits && (
-                    <Typography variant="caption" color="text.secondary">
-                      {playerCount}/{limits.maxPlayers} players
-                    </Typography>
-                  )}
-                </div>
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <Grid container spacing={1}>
-                  <Grid item xs={12}>
-                    <div className={classes.subpanel}>
-                      <Subheading>Game Settings</Subheading>
-                      <GameSettings
-                        game={game}
-                        gameId={gameId}
-                        userId={user.id}
-                        onError={setError}
-                      />
-                    </div>
-                  </Grid>
-                  <Grid item xs={12}>
-                    <div className={classes.subpanel}>
-                      <Subheading>Inviting Friends</Subheading>
-                      <RoomInvite
-                        code={game.roomCode}
-                        expiresAt={game.roomCodeExpiresAt}
-                        link={link}
-                      />
-                    </div>
-                  </Grid>
-                </Grid>
-              </Grid>
-            </Grid>
-            <Box marginTop={2}>
-              {error && (
-                <Alert severity="error" sx={{ mb: 1 }}>
-                  {error}
-                </Alert>
-              )}
-              {limits &&
-                (playerCount < limits.minPlayers ||
-                  playerCount > limits.maxPlayers) && (
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mb: 1 }}
-                  >
-                    {modeName} games require {limits.minPlayers}–
-                    {limits.maxPlayers} players.
-                  </Typography>
-                )}
-              {full && (
-                <Alert severity="info" sx={{ mb: 1 }}>
-                  Room full. You can spectate when the game starts.
-                </Alert>
-              )}
-              {user.id === game.host ? (
-                <Tooltip
-                  arrow
-                  describeChild
-                  title="Make sure everyone is in the waiting room! Additional players won't be able to join after the game has started."
-                >
-                  <Button
-                    size="large"
-                    variant="contained"
-                    color="primary"
-                    fullWidth
-                    onClick={startGame}
-                    disabled={!canStart || starting}
-                  >
-                    {starting
-                      ? "Starting…"
-                      : locked
-                        ? "Retry start"
-                        : "Start game"}
-                  </Button>
-                </Tooltip>
-              ) : (
-                <Tooltip
-                  arrow
-                  describeChild
-                  title="Currently waiting for the host to start the game. You can leave by pressing this button."
-                >
-                  <Button
-                    size="large"
-                    variant="outlined"
-                    fullWidth
-                    disabled={leaving || (joined && locked)}
-                    onClick={leaveGame}
-                  >
-                    {joined ? "Leave game" : "Back to lobby"}
-                  </Button>
-                </Tooltip>
-              )}
+                <Typography variant="subtitle1">Players</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {limits ? `${playerCount}/${limits.maxPlayers}` : playerCount}
+                </Typography>
+              </Stack>
+              <RoomUserList game={game} gameId={gameId} />
             </Box>
-          </Paper>
-        </Grid>
-      </Grid>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
+                Game settings
+              </Typography>
+              <GameSettings
+                game={game}
+                gameId={gameId}
+                userId={user.id}
+                onError={setError}
+              />
+            </Box>
+          </Box>
+          <Divider sx={{ my: 3 }} />
+          <Stack gap={1}>
+            {error && <Alert severity="error">{error}</Alert>}
+            {limits &&
+              (playerCount < limits.minPlayers ||
+                playerCount > limits.maxPlayers) && (
+                <Typography variant="body2" color="text.secondary">
+                  {modeName} games require {limits.minPlayers}–
+                  {limits.maxPlayers} players.
+                </Typography>
+              )}
+            {full && (
+              <Alert severity="info">
+                Room full. You can spectate when the game starts.
+              </Alert>
+            )}
+            {user.id === game.host ? (
+              <Button
+                size="large"
+                variant="contained"
+                fullWidth
+                onClick={startGame}
+                disabled={!canStart || starting}
+              >
+                {starting ? "Starting…" : locked ? "Retry start" : "Start game"}
+              </Button>
+            ) : (
+              <>
+                <Typography variant="body2" color="text.secondary">
+                  Waiting for the host to start.
+                </Typography>
+                <Button
+                  size="large"
+                  variant="outlined"
+                  fullWidth
+                  disabled={leaving || (joined && locked)}
+                  onClick={leaveGame}
+                >
+                  {joined ? "Leave game" : "Back to lobby"}
+                </Button>
+              </>
+            )}
+          </Stack>
+        </Paper>
+        <Paper
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            height: 240,
+            p: 1.5,
+            mt: 2,
+          }}
+        >
+          <Chat title="Game Chat" messageLimit={200} gameId={gameId} />
+        </Paper>
+      </Box>
     </Container>
   );
 }

@@ -4,6 +4,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import AppBar from "@mui/material/AppBar";
+import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
@@ -73,15 +74,45 @@ function Navbar({
 
   return (
     <AppBar position="relative" color="transparent" elevation={0}>
-      <Toolbar variant="dense">
-        <Typography variant="h6" style={{ flexGrow: 1, whiteSpace: "nowrap" }}>
+      <Toolbar variant="dense" sx={{ gap: { xs: 0, sm: 0.5 }, minHeight: 56 }}>
+        <Typography
+          variant="h6"
+          sx={{
+            flexGrow: 1,
+            whiteSpace: "nowrap",
+            fontWeight: 750,
+            letterSpacing: "-0.055em",
+          }}
+        >
           <InternalLink underline="none" color="inherit" to="/">
-            setparty
+            <Box
+              component="span"
+              sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}
+            >
+              setparty
+              <Box
+                component="span"
+                aria-hidden="true"
+                sx={{ display: "inline-flex", gap: "2px" }}
+              >
+                {["normal", "versus", "party"].map((mode) => (
+                  <Box
+                    key={mode}
+                    component="span"
+                    sx={(theme) => ({
+                      width: 5,
+                      height: 10,
+                      bgcolor: theme.custom.modeAccents[mode],
+                    })}
+                  />
+                ))}
+              </Box>
+            </Box>
           </InternalLink>
         </Typography>
         <Typography
           variant="subtitle1"
-          style={{ marginLeft: "2em", marginRight: 8, minWidth: 0 }}
+          sx={{ ml: { xs: 1, sm: 2 }, mr: { xs: 0, sm: 1 }, minWidth: 0 }}
         >
           <InternalLink underline="none" to={`/profile/${user.id}`}>
             <User
@@ -95,7 +126,12 @@ function Navbar({
             />
           </InternalLink>
         </Typography>
-        <IconButton color="inherit" onClick={handleChangeVolume} size="large">
+        <IconButton
+          aria-label={settings.volume === "on" ? "Mute sound" : "Unmute sound"}
+          color="inherit"
+          onClick={handleChangeVolume}
+          size="medium"
+        >
           {settings.volume === "on" ? (
             <Tooltip title="Mute">
               <VolumeUpIcon />
@@ -106,7 +142,12 @@ function Navbar({
             </Tooltip>
           )}
         </IconButton>
-        <IconButton color="inherit" onClick={handleChangeTheme} size="large">
+        <IconButton
+          aria-label="Toggle color theme"
+          color="inherit"
+          onClick={handleChangeTheme}
+          size="medium"
+        >
           {themeType === "light" ? (
             <Tooltip title="Dark theme">
               <Brightness4Icon />
@@ -117,7 +158,12 @@ function Navbar({
             </Tooltip>
           )}
         </IconButton>
-        <IconButton color="inherit" onClick={handleMenu} size="large">
+        <IconButton
+          aria-label="Settings"
+          color="inherit"
+          onClick={handleMenu}
+          size="medium"
+        >
           <Tooltip title="Settings">
             <SettingsIcon />
           </Tooltip>

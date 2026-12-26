@@ -9,7 +9,7 @@ import { resolveRoomCode } from "../firebase";
 
 const validCode = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
-function JoinRoomForm({ disabled, onJoin }) {
+function JoinRoomForm({ disabled, onJoin, onPendingChange }) {
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -18,6 +18,7 @@ function JoinRoomForm({ disabled, onJoin }) {
     event.preventDefault();
     if (disabled || pending || !validCode.test(code)) return;
     setPending(true);
+    onPendingChange?.(true);
     setError("");
     try {
       const { data } = await resolveRoomCode({ code });
@@ -25,6 +26,7 @@ function JoinRoomForm({ disabled, onJoin }) {
     } catch (reason) {
       setError(reason.message || "Could not join this room.");
       setPending(false);
+      onPendingChange?.(false);
     }
   }
 
@@ -52,7 +54,11 @@ function JoinRoomForm({ disabled, onJoin }) {
               autoComplete: "off",
               autoCapitalize: "characters",
               spellCheck: false,
-              style: { textTransform: "uppercase", letterSpacing: "0.12em" },
+              style: {
+                textTransform: "uppercase",
+                letterSpacing: "0.12em",
+                fontFamily: "ui-monospace, monospace",
+              },
             },
           }}
         />

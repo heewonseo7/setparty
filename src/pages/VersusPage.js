@@ -116,7 +116,7 @@ const RaceLeaderboard = memo(function RaceLeaderboard({ race, uid }) {
               <LinearProgress
                 variant="determinate"
                 value={progress}
-                color={done ? "success" : id === uid ? "primary" : "secondary"}
+                color={done || id === uid ? "success" : "secondary"}
                 aria-label={
                   id === uid ? "Your race progress" : "Opponent race progress"
                 }

@@ -75,12 +75,13 @@ function GameInfoRow({ gameId, onClick }) {
           <TableCell
             style={{
               color:
+                theme.custom.modeAccents[gameMode] ??
                 colors[roomModes[gameMode].color][
                   theme.palette.mode === "dark" ? 100 : 900
                 ],
             }}
           >
-            {roomModes[gameMode].name}
+            {gameMode === "normal" ? "Classic" : roomModes[gameMode].name}
           </TableCell>
           <TableCell>{actionIcon(host)}</TableCell>
           <TableCell>

@@ -2,6 +2,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import LinkIcon from "@mui/icons-material/Link";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
@@ -23,48 +24,64 @@ function RoomInvite({ code, expiresAt, link }) {
   }
 
   return (
-    <Box sx={{ display: "grid", gap: 1 }}>
+    <Box sx={{ display: "grid", gap: 1.5 }}>
       {active ? (
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          alignItems={{ xs: "stretch", sm: "center" }}
+          justifyContent="space-between"
+          gap={1.5}
+        >
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Room code
+            </Typography>
+            <Typography
+              variant="h3"
+              data-testid="room-code"
+              sx={(theme) => ({
+                fontFamily: theme.custom.typography.mono,
+                letterSpacing: "0.15em",
+                fontWeight: 700,
+                userSelect: "all",
+              })}
+            >
+              {code}
+            </Typography>
+          </Box>
+          <Stack direction="row" flexWrap="wrap" gap={1}>
+            <Button
+              startIcon={<ContentCopyIcon />}
+              variant="outlined"
+              onClick={() => copy(code, "code")}
+            >
+              {copied === "code" ? "Code copied" : "Copy code"}
+            </Button>
+            <Button startIcon={<LinkIcon />} onClick={() => copy(link, "link")}>
+              {copied === "link" ? "Link copied" : "Copy invite link"}
+            </Button>
+          </Stack>
+        </Stack>
+      ) : (
         <>
-          <Typography variant="caption" color="text.secondary">
-            Room code
+          <Typography variant="body2" color="text.secondary">
+            {code
+              ? "Room code expired. Share the invite link instead."
+              : "Share the invite link to join this room."}
           </Typography>
-          <Typography
-            variant="h4"
-            data-testid="room-code"
-            sx={{
-              fontFamily: "monospace",
-              letterSpacing: "0.15em",
-              fontWeight: 700,
-              userSelect: "all",
-            }}
-          >
-            {code}
-          </Typography>
-          <Button
-            startIcon={<ContentCopyIcon />}
-            variant="outlined"
-            onClick={() => copy(code, "code")}
-          >
-            {copied === "code" ? "Code copied" : "Copy code"}
+          <Button startIcon={<LinkIcon />} onClick={() => copy(link, "link")}>
+            {copied === "link" ? "Link copied" : "Copy invite link"}
           </Button>
         </>
-      ) : (
-        <Typography variant="body2" color="text.secondary">
-          {code
-            ? "Room code expired. Share the invite link instead."
-            : "Share the invite link to join this room."}
-        </Typography>
       )}
-      <SimpleInput
-        aria-label="Invite link"
-        readOnly
-        value={link}
-        onFocus={(event) => event.target.select()}
-      />
-      <Button startIcon={<LinkIcon />} onClick={() => copy(link, "link")}>
-        {copied === "link" ? "Link copied" : "Copy invite link"}
-      </Button>
+      {(!active || error) && (
+        <SimpleInput
+          aria-label="Invite link"
+          readOnly
+          value={link}
+          onFocus={(event) => event.target.select()}
+        />
+      )}
       {error && (
         <Typography color="error" role="alert" variant="body2">
           {error}
