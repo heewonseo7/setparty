@@ -2,11 +2,8 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
-import Radio from "@mui/material/Radio";
-import RadioGroup from "@mui/material/RadioGroup";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Table from "@mui/material/Table";
@@ -25,6 +22,8 @@ import Chat from "../components/Chat";
 import GameInfoRow from "../components/GameInfoRow";
 import InternalLink from "../components/InternalLink";
 import JoinRoomForm from "../components/JoinRoomForm";
+import LobbyIllustration from "../components/LobbyIllustration";
+import ModePicker from "../components/ModePicker";
 import { UserContext } from "../context";
 import firebase, { createGame } from "../firebase";
 import useFirebaseQuery from "../hooks/useFirebaseQuery";
@@ -119,92 +118,94 @@ function LobbyPage() {
   ).reverse();
 
   return (
-    <Container maxWidth="md" sx={{ pt: { xs: 4, sm: 7 }, pb: 4 }}>
-      <Box sx={{ maxWidth: 720, mx: "auto" }}>
-        <Typography variant="h1" sx={{ mb: 3 }}>
-          Play Set with friends.
-        </Typography>
+    <Container maxWidth="lg" sx={{ pt: { xs: 3, sm: 6 }, pb: 4 }}>
+      <Box sx={{ maxWidth: 1080, mx: "auto" }}>
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-            gap: { xs: 3, sm: 4 },
-            alignItems: "start",
+            gridTemplateColumns: {
+              xs: "minmax(0, 440px)",
+              md: "440px minmax(0, 1fr)",
+            },
+            justifyContent: "center",
+            alignItems: "center",
+            gap: { md: 6 },
           }}
         >
-          <Stack spacing={1.5}>
-            <Typography variant="subtitle2">Create a room</Typography>
-            <RadioGroup
-              row
-              aria-label="Choose a game mode"
-              value={mode}
-              onChange={(event) => setMode(event.target.value)}
-            >
-              {MODE_OPTIONS.map((option) => (
-                <FormControlLabel
-                  key={option.value}
-                  value={option.value}
-                  disabled={busy}
-                  label={option.label}
-                  control={
-                    <Radio
-                      size="small"
-                      sx={(theme) => ({
-                        "&.Mui-checked": {
-                          color: theme.custom.modeAccents[option.value],
-                        },
-                      })}
-                    />
-                  }
-                />
-              ))}
-            </RadioGroup>
+          <Stack spacing={2.5} sx={{ minWidth: 0 }}>
             <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ minHeight: 42 }}
+              variant="h1"
+              aria-label="setparty"
+              sx={{ fontSize: { xs: "3.6rem", sm: "5rem" }, lineHeight: 1 }}
             >
-              {MODE_OPTIONS.find((option) => option.value === mode).description}
+              set
+              <Box component="span" sx={{ color: "secondary.main" }}>
+                party
+              </Box>
             </Typography>
-            <Button
-              variant="contained"
-              fullWidth
-              onClick={() => newRoom("private")}
-              disabled={busy}
-            >
-              New private game
-            </Button>
-            <Button
-              variant="outlined"
-              fullWidth
-              onClick={() => newRoom("public")}
-              disabled={busy}
-            >
-              Create public game
-            </Button>
-            {creationError && (
-              <Typography color="error" role="alert" variant="body2">
-                {creationError}
+            <Box>
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                Choose a game
               </Typography>
-            )}
-          </Stack>
-          <Stack
-            spacing={2}
-            sx={{
-              borderLeft: { sm: "1px solid" },
-              borderColor: { sm: "divider" },
-              pl: { sm: 4 },
-            }}
-          >
+              <ModePicker
+                label="Choose a game mode"
+                options={MODE_OPTIONS}
+                value={mode}
+                disabled={busy}
+                onChange={setMode}
+              />
+              <Typography variant="body2" sx={{ mt: 1.5, minHeight: 40 }}>
+                {
+                  MODE_OPTIONS.find((option) => option.value === mode)
+                    .description
+                }
+              </Typography>
+            </Box>
+            <Stack spacing={1.25}>
+              <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                onClick={() => newRoom("private")}
+                disabled={busy}
+                sx={(theme) => ({
+                  bgcolor: theme.custom.modeAccents[mode],
+                  color: theme.palette.getContrastText(
+                    theme.custom.modeAccents[mode],
+                  ),
+                  "&:hover": { bgcolor: theme.custom.modeAccents[mode] },
+                })}
+              >
+                New private game
+              </Button>
+              <Button
+                variant="outlined"
+                fullWidth
+                onClick={() => newRoom("public")}
+                disabled={busy}
+              >
+                Create public game
+              </Button>
+              {creationError && (
+                <Typography color="error" role="alert" variant="body2">
+                  {creationError}
+                </Typography>
+              )}
+            </Stack>
+            <Divider />
             <JoinRoomForm
               disabled={waiting}
               onPendingChange={setJoining}
               onJoin={(gameId) => setRedirect(`/room/${gameId}`)}
             />
-            <Typography variant="body2" color="text.secondary">
-              New to Set? <InternalLink to="/help">How to play</InternalLink>
-            </Typography>
+            <InternalLink
+              to="/help"
+              sx={{ fontWeight: 700, alignSelf: "flex-start" }}
+            >
+              How to play
+            </InternalLink>
           </Stack>
+          <LobbyIllustration />
         </Box>
         <Divider sx={{ my: 4 }} />
         <Stack
@@ -294,7 +295,6 @@ function LobbyPage() {
           )}
         </Box>
         <Stack direction="row" gap={2} sx={{ mt: 3, flexWrap: "wrap" }}>
-          <InternalLink to="/help">Help</InternalLink>
           <InternalLink to="/about">About</InternalLink>
           <InternalLink to="/conduct">Conduct</InternalLink>
           <Link

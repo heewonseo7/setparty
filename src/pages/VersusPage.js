@@ -120,7 +120,14 @@ const RaceLeaderboard = memo(function RaceLeaderboard({ race, uid }) {
                 aria-label={
                   id === uid ? "Your race progress" : "Opponent race progress"
                 }
-                sx={{ height: 7, borderRadius: 4, mt: 0.5, mb: 0.25 }}
+                sx={{
+                  height: 12,
+                  border: "1px solid",
+                  borderColor: "text.primary",
+                  borderRadius: 0,
+                  mt: 0.5,
+                  mb: 0.25,
+                }}
               />
               <Typography
                 variant="caption"
@@ -308,7 +315,7 @@ function VersusRace({ gameId, game, race }) {
   return (
     <Container maxWidth="md" sx={{ pb: 3 }}>
       <Stack spacing={2}>
-        <Paper sx={{ p: 2 }}>
+        <Paper sx={{ p: 2, border: "2px solid", borderColor: "text.primary" }}>
           <Stack
             direction="row"
             alignItems="center"
@@ -332,7 +339,10 @@ function VersusRace({ gameId, game, race }) {
               variant="h4"
               fontWeight={600}
               data-testid="versus-timer"
-              sx={{ fontVariantNumeric: "tabular-nums" }}
+              sx={{
+                fontFamily: (theme) => theme.custom.typography.mono,
+                fontVariantNumeric: "tabular-nums",
+              }}
             >
               {now === null && !finished && !ended ? "—" : formatTime(elapsed)}
             </Typography>

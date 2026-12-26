@@ -89,15 +89,23 @@ test(
 
     try {
       await host.goto(url);
-      await host
-        .getByRole("heading", { name: "Play Set with friends." })
-        .waitFor();
+      await host.getByRole("heading", { name: "setparty" }).waitFor();
       assert.equal(
         await host
           .locator("body")
           .evaluate((element) => getComputedStyle(element).backgroundColor),
         "rgb(255, 255, 255)",
       );
+      await host
+        .getByRole("link", { name: "How to play", exact: true })
+        .click();
+      await host.getByRole("heading", { name: "How to play" }).waitFor();
+      assert.equal(
+        await host.getByText("✓ Valid set", { exact: true }).count(),
+        2,
+      );
+      await host.getByRole("link", { name: "Play now" }).click();
+      await host.getByRole("heading", { name: "setparty" }).waitFor();
       // Check the room-code flow on a narrow screen; restore desktop before playing.
       await guest.setViewportSize({ width: 390, height: 844 });
       await host.getByRole("button", { name: "New private game" }).click();
@@ -118,6 +126,14 @@ test(
       assert.equal(await start.isEnabled(), false);
       const code = await host.getByTestId("room-code").textContent();
       await guest.goto(url);
+      await guest.getByRole("heading", { name: "setparty" }).waitFor();
+      assert.equal(
+        await guest
+          .locator("body")
+          .evaluate((element) => element.scrollWidth <= window.innerWidth),
+        true,
+        "lobby has no mobile horizontal overflow",
+      );
       await guest
         .getByRole("textbox", { name: "Room code" })
         .fill(code.toLowerCase());

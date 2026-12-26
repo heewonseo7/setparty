@@ -32,7 +32,7 @@ function JoinRoomForm({ disabled, onJoin, onPendingChange }) {
 
   return (
     <Box component="form" onSubmit={submit} sx={{ width: "100%" }}>
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>
+      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 800 }}>
         Join a room
       </Typography>
       <Box sx={{ display: "flex", gap: 1 }}>

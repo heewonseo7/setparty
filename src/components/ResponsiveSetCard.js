@@ -22,11 +22,11 @@ const useStyles = makeStyles((theme) => ({
   clickable: {
     cursor: "pointer",
     "&:hover": {
-      boxShadow: "0px 0px 5px 3px #bbb",
+      boxShadow: `2px 3px 0 ${theme.palette.text.primary}`,
     },
   },
   active: {
-    boxShadow: "0px 0px 5px 3px #4b9e9e !important",
+    boxShadow: `0 0 0 2px ${theme.palette.text.primary}, 3px 4px 0 2px ${theme.palette.text.primary} !important`,
   },
 }));
 

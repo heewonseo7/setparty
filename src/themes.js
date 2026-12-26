@@ -2,7 +2,7 @@ import { grey, red } from "@mui/material/colors";
 import { createTheme } from "@mui/material/styles";
 
 export const typographyTokens = {
-  sans: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 };
 
@@ -23,7 +23,7 @@ const cardColors = {
 };
 
 const common = {
-  shape: { borderRadius: 5 },
+  shape: { borderRadius: 3 },
   breakpoints: {
     values: { xs: 0, sm: 600, md: 960, lg: 1280, xl: 1920 },
   },
@@ -34,18 +34,18 @@ const common = {
     fontWeightBold: 700,
     h1: {
       fontSize: "clamp(2rem, 4vw, 3rem)",
-      fontWeight: 750,
+      fontWeight: 850,
       letterSpacing: "-0.045em",
       lineHeight: 1.12,
     },
     h2: { fontSize: "2rem", fontWeight: 700, letterSpacing: "-0.035em" },
     h3: { fontSize: "1.75rem", fontWeight: 700, letterSpacing: "-0.03em" },
     h4: { fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.025em" },
-    h5: { fontSize: "1.25rem", fontWeight: 650, letterSpacing: "-0.02em" },
-    h6: { fontSize: "1.125rem", fontWeight: 650, letterSpacing: "-0.02em" },
+    h5: { fontSize: "1.25rem", fontWeight: 750, letterSpacing: "-0.02em" },
+    h6: { fontSize: "1.125rem", fontWeight: 750, letterSpacing: "-0.02em" },
     subtitle1: { fontWeight: 600 },
     subtitle2: { fontWeight: 600 },
-    button: { textTransform: "none", fontWeight: 600 },
+    button: { textTransform: "none", fontWeight: 800 },
     caption: { lineHeight: 1.5 },
   },
 };
@@ -57,7 +57,7 @@ function makeTheme(mode) {
   const paper = dark ? "#1c1c1c" : "#ffffff";
   const ink = dark ? "#f4f4f4" : "#171717";
   const muted = dark ? "#b5b5b5" : "#595959";
-  const border = dark ? "#383838" : "#e3e3e3";
+  const border = dark ? "#555555" : "#d4d4d4";
   const primary = dark ? "#f4f4f4" : "#171717";
   const secondary = dark ? "#d5a7ee" : "#800080";
   const modeAccents = dark
@@ -85,12 +85,36 @@ function makeTheme(mode) {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { minHeight: 40, paddingInline: 14 },
+          root: {
+            minHeight: 42,
+            paddingInline: 14,
+            borderRadius: 3,
+            letterSpacing: "0.01em",
+          },
+          contained: {
+            border: `2px solid ${ink}`,
+            boxShadow: `2px 3px 0 ${ink}`,
+            "&:hover": { boxShadow: `2px 3px 0 ${ink}` },
+            "&:active": { transform: "translate(2px, 3px)", boxShadow: "none" },
+            "&.Mui-disabled": { borderColor: border, boxShadow: "none" },
+          },
+          outlined: {
+            border: `2px solid ${ink}`,
+            boxShadow: `2px 3px 0 ${ink}`,
+            backgroundColor: paper,
+            "&:hover": { border: `2px solid ${ink}` },
+            "&:active": { transform: "translate(2px, 3px)", boxShadow: "none" },
+            "&.Mui-disabled": {
+              border: `2px solid ${border}`,
+              boxShadow: "none",
+            },
+          },
           sizeSmall: { minHeight: 32, paddingInline: 10 },
+          sizeLarge: { minHeight: 52, paddingInline: 18, fontSize: "1.05rem" },
         },
       },
       MuiIconButton: {
-        styleOverrides: { root: { borderRadius: 5 } },
+        styleOverrides: { root: { borderRadius: 3 } },
       },
       MuiPaper: {
         defaultProps: { elevation: 0 },
@@ -111,7 +135,7 @@ function makeTheme(mode) {
       MuiOutlinedInput: {
         styleOverrides: {
           root: { backgroundColor: paper },
-          notchedOutline: { borderColor: border },
+          notchedOutline: { borderColor: ink, borderWidth: 1.5 },
         },
       },
       MuiTab: {

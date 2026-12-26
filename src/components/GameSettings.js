@@ -4,26 +4,17 @@ import RadioGroup from "@mui/material/RadioGroup";
 import Switch from "@mui/material/Switch";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import makeStyles from "@mui/styles/makeStyles";
 
 import firebase from "../firebase";
 import { PARTY_CONFIG } from "../party";
 import { hasHint, roomModes } from "../util";
-
-const useStyles = makeStyles(() => ({
-  settings: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-start",
-  },
-}));
+import ModePicker from "./ModePicker";
 
 const hintTip =
   "Practice mode where you can get hints to help you find Sets. " +
   "Only available in private games with a single player, and not counted in total stats.";
 
 function GameSettings({ game, gameId, userId, onError }) {
-  const classes = useStyles();
   const editable =
     userId === game.host &&
     game.status === "waiting" &&
@@ -41,57 +32,26 @@ function GameSettings({ game, gameId, userId, onError }) {
   const gameMode = game.mode || "normal";
 
   return (
-    <div className={classes.settings}>
-      <RadioGroup
-        row
-        aria-label="Game mode"
-        sx={{ justifyContent: "flex-start" }}
+    <div>
+      <ModePicker
+        label="Game mode"
+        options={Object.entries(roomModes).map(([value, mode]) => ({
+          value,
+          label: value === "normal" ? "Classic" : mode.name,
+        }))}
         value={gameMode}
-        onChange={(event) => updateSetting("mode", event.target.value)}
-      >
-        {Object.keys(roomModes).map((mode) => (
-          <Tooltip
-            key={mode}
-            describeChild
-            arrow
-            placement="left"
-            title={roomModes[mode].description}
-          >
-            <FormControlLabel
-              value={mode}
-              control={
-                <Radio
-                  size="small"
-                  inputProps={{
-                    "aria-label":
-                      mode === "normal" ? "Classic" : roomModes[mode].name,
-                  }}
-                  sx={(theme) => ({
-                    width: 32,
-                    height: 32,
-                    "&.Mui-checked": {
-                      color:
-                        theme.custom.modeAccents[mode] ??
-                        theme.palette.primary.main,
-                    },
-                  })}
-                />
-              }
-              disabled={!editable}
-              label={mode === "normal" ? "Classic" : roomModes[mode].name}
-              slotProps={{ typography: { variant: "body2" } }}
-            />
-          </Tooltip>
-        ))}
-      </RadioGroup>
+        disabled={!editable}
+        onChange={(value) => updateSetting("mode", value)}
+      />
+      <Typography variant="body2" sx={{ mt: 1.75, mb: 1 }}>
+        {roomModes[gameMode]?.description}
+      </Typography>
 
       {gameMode === "party" ? (
         <>
           <Typography variant="body2" color="text.secondary" align="left">
-            Find any set before time runs out. You have{" "}
-            {PARTY_CONFIG.initialLives} lives, and each wrong guess costs{" "}
-            {PARTY_CONFIG.wrongPenaltyMs / 1000} seconds. The last player
-            standing wins.
+            You have {PARTY_CONFIG.initialLives} lives, and each wrong guess
+            costs {PARTY_CONFIG.wrongPenaltyMs / 1000} seconds.
           </Typography>
           <RadioGroup
             row
@@ -115,12 +75,7 @@ function GameSettings({ game, gameId, userId, onError }) {
             />
           </RadioGroup>
         </>
-      ) : gameMode === "versus" ? (
-        <Typography variant="body2" color="text.secondary" align="left">
-          Race through identical starting decks independently. The first player
-          to finish wins.
-        </Typography>
-      ) : (
+      ) : gameMode === "versus" ? null : (
         <Tooltip arrow placement="left" title={hintTip}>
           <FormControlLabel
             control={

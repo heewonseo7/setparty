@@ -308,7 +308,9 @@ function PartyRound({ gameId, game, party }) {
         }}
       >
         <Stack spacing={2} sx={{ minWidth: 0 }}>
-          <Paper sx={{ p: 2 }}>
+          <Paper
+            sx={{ p: 2, border: "2px solid", borderColor: "text.primary" }}
+          >
             <Stack
               direction="row"
               justifyContent="space-between"
@@ -330,7 +332,11 @@ function PartyRound({ gameId, game, party }) {
                 <Typography
                   variant="h3"
                   align="center"
-                  sx={{ fontVariantNumeric: "tabular-nums", mt: 1 }}
+                  sx={{
+                    fontFamily: (theme) => theme.custom.typography.mono,
+                    fontVariantNumeric: "tabular-nums",
+                    mt: 1,
+                  }}
                   data-testid="party-timer"
                 >
                   {remaining === null ? "—" : (remaining / 1000).toFixed(1)}
@@ -338,7 +344,18 @@ function PartyRound({ gameId, game, party }) {
                 <LinearProgress
                   variant="determinate"
                   value={fraction}
-                  sx={{ my: 1 }}
+                  sx={{
+                    my: 1,
+                    height: 12,
+                    border: "1px solid",
+                    borderColor: "text.primary",
+                    borderRadius: 0,
+                  }}
+                  color={
+                    remaining !== null && remaining <= 3000
+                      ? "error"
+                      : "secondary"
+                  }
                 />
               </>
             )}

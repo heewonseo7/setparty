@@ -152,14 +152,20 @@ function RoomPage() {
           justifyContent="space-between"
           sx={{ mb: 2 }}
         >
-          <Typography variant="h4" component="h1">
+          <Typography variant="h3" component="h1">
             Waiting room
           </Typography>
           <Typography variant="caption" color="text.secondary">
             {game.access === "public" ? "Public room" : "Private room"}
           </Typography>
         </Stack>
-        <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+        <Paper
+          sx={{
+            p: { xs: 2, sm: 3 },
+            border: "2px solid",
+            borderColor: "text.primary",
+          }}
+        >
           <RoomInvite
             code={game.roomCode}
             expiresAt={game.roomCodeExpiresAt}
@@ -180,7 +186,9 @@ function RoomPage() {
                 justifyContent="space-between"
                 gap={1}
               >
-                <Typography variant="subtitle1">Players</Typography>
+                <Typography variant="subtitle1" fontWeight={800}>
+                  Players
+                </Typography>
                 <Typography variant="caption" color="text.secondary">
                   {limits ? `${playerCount}/${limits.maxPlayers}` : playerCount}
                 </Typography>
@@ -188,7 +196,7 @@ function RoomPage() {
               <RoomUserList game={game} gameId={gameId} />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
+              <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 800 }}>
                 Game settings
               </Typography>
               <GameSettings
