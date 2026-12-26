@@ -173,13 +173,7 @@ function RoomPage() {
               {game.access === "public" ? "Public room" : "Private room"}
             </Typography>
           </Stack>
-          <Paper
-            sx={{
-              p: { xs: 2, sm: 3 },
-              border: "2px solid",
-              borderColor: "text.primary",
-            }}
-          >
+          <Paper sx={{ p: { xs: 2, sm: 3 } }}>
             <RoomInvite
               code={game.roomCode}
               expiresAt={game.roomCodeExpiresAt}
@@ -200,7 +194,7 @@ function RoomPage() {
                   justifyContent="space-between"
                   gap={1}
                 >
-                  <Typography variant="subtitle1" fontWeight={800}>
+                  <Typography variant="subtitle1" fontWeight={700}>
                     Players
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
@@ -212,7 +206,7 @@ function RoomPage() {
                 <RoomUserList game={game} gameId={gameId} />
               </Box>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 800 }}>
+                <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700 }}>
                   Game settings
                 </Typography>
                 <GameSettings

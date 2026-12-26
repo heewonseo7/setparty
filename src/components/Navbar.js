@@ -81,12 +81,15 @@ function Navbar({
           gap: { xs: 0.5, sm: 0.75 },
           minHeight: 64,
           "& > .MuiIconButton-root": {
-            border: "1.5px solid",
-            borderColor: "text.primary",
-            borderRadius: "3px",
-            p: { xs: 0.6, sm: 0.85 },
-            boxShadow: "1px 2px 0 currentColor",
-            "&:active": { transform: "translate(1px, 2px)", boxShadow: "none" },
+            border: "1.4px solid",
+            borderColor: (theme) => theme.custom.controls.border,
+            borderRadius: "4px",
+            color: (theme) => theme.custom.controls.text,
+            bgcolor: (theme) => theme.custom.controls.background,
+            p: { xs: 0.6, sm: 0.7 },
+            boxShadow: (theme) => `0 2px 0 ${theme.custom.controls.border}`,
+            "&:hover": { bgcolor: (theme) => theme.custom.controls.hover },
+            "&:active": { transform: "translateY(2px)", boxShadow: "none" },
           },
         }}
       >
@@ -119,12 +122,7 @@ function Navbar({
               }}
             >
               <BrandIcon name="logo" size={32} sx={{ width: 54, height: 28 }} />
-              <Box component="span">
-                set
-                <Box component="span" sx={{ color: "secondary.main" }}>
-                  party
-                </Box>
-              </Box>
+              <Box component="span">setparty</Box>
             </Box>
           </InternalLink>
         </Typography>

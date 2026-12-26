@@ -24,7 +24,7 @@ const cardColors = {
 };
 
 const common = {
-  shape: { borderRadius: 3 },
+  shape: { borderRadius: 4 },
   breakpoints: {
     values: { xs: 0, sm: 600, md: 960, lg: 1280, xl: 1920 },
   },
@@ -47,7 +47,7 @@ const common = {
     h6: { fontSize: "1.125rem", fontWeight: 750, letterSpacing: "-0.02em" },
     subtitle1: { fontWeight: 600 },
     subtitle2: { fontWeight: 600 },
-    button: { textTransform: "none", fontWeight: 800 },
+    button: { textTransform: "none", fontWeight: 600 },
     caption: { lineHeight: 1.5 },
   },
 };
@@ -57,14 +57,34 @@ function makeTheme(mode) {
   const background = dark ? "#161616" : "#ffffff";
   const panel = dark ? "#202020" : "#f7f7f7";
   const paper = dark ? "#1c1c1c" : "#ffffff";
-  const ink = dark ? "#f4f4f4" : "#171717";
+  const ink = dark ? "#f4f4f4" : "#202020";
   const muted = dark ? "#b5b5b5" : "#595959";
   const border = dark ? "#555555" : "#d4d4d4";
-  const primary = dark ? "#f4f4f4" : "#171717";
-  const secondary = dark ? "#d5a7ee" : "#800080";
+  const controls = dark
+    ? {
+        text: "#e5e5e5",
+        border: "#a3a3a3",
+        primary: "#383838",
+        background: "#242424",
+        hover: "#303030",
+        primaryHover: "#454545",
+      }
+    : {
+        text: "#454545",
+        border: "#555555",
+        primary: "#eaeaea",
+        background: "#fcfcfc",
+        hover: "#f2f2f2",
+        primaryHover: "#e0e0e0",
+      };
+  const primary = dark ? "#f4f4f4" : controls.text;
+  const secondary = dark ? "#b5b5b5" : controls.border;
   const modeAccents = dark
-    ? { normal: "#ff9292", versus: "#80d79a", party: "#d5a7ee" }
-    : { normal: "#bd2525", versus: "#146d35", party: "#800080" };
+    ? { normal: "#80d79a", versus: "#ff9292", party: "#d5a7ee" }
+    : { normal: "#32723e", versus: "#b43a35", party: "#843d9e" };
+  const modeTints = dark
+    ? { normal: "#253a2a", versus: "#442b2b", party: "#382c42" }
+    : { normal: "#dfeedc", versus: "#f7dedb", party: "#ecdef3" };
 
   return createTheme({
     ...common,
@@ -90,24 +110,35 @@ function makeTheme(mode) {
           root: {
             minHeight: 42,
             paddingInline: 14,
-            borderRadius: 3,
-            letterSpacing: "0.01em",
+            borderRadius: 4,
+            letterSpacing: "normal",
           },
           contained: {
-            border: `2px solid ${ink}`,
-            boxShadow: `2px 3px 0 ${ink}`,
-            "&:hover": { boxShadow: `2px 3px 0 ${ink}` },
-            "&:active": { transform: "translate(2px, 3px)", boxShadow: "none" },
+            border: `1.4px solid ${controls.border}`,
+            boxShadow: `0 2px 0 ${controls.border}`,
+            "&:hover": { boxShadow: `0 2px 0 ${controls.border}` },
+            "&.MuiButton-containedPrimary:not(.Mui-disabled)": {
+              color: controls.text,
+              backgroundColor: controls.primary,
+              "&:hover": { backgroundColor: controls.primaryHover },
+            },
+            "&:active": { transform: "translateY(2px)", boxShadow: "none" },
             "&.Mui-disabled": { borderColor: border, boxShadow: "none" },
           },
           outlined: {
-            border: `2px solid ${ink}`,
-            boxShadow: `2px 3px 0 ${ink}`,
-            backgroundColor: paper,
-            "&:hover": { border: `2px solid ${ink}` },
-            "&:active": { transform: "translate(2px, 3px)", boxShadow: "none" },
+            border: `1.4px solid ${controls.border}`,
+            boxShadow: `0 2px 0 ${controls.border}`,
+            backgroundColor: controls.background,
+            "&.MuiButton-outlinedPrimary:not(.Mui-disabled)": {
+              color: controls.text,
+            },
+            "&:hover": {
+              border: `1.4px solid ${controls.border}`,
+              backgroundColor: controls.hover,
+            },
+            "&:active": { transform: "translateY(2px)", boxShadow: "none" },
             "&.Mui-disabled": {
-              border: `2px solid ${border}`,
+              borderColor: border,
               boxShadow: "none",
             },
           },
@@ -116,7 +147,7 @@ function makeTheme(mode) {
         },
       },
       MuiIconButton: {
-        styleOverrides: { root: { borderRadius: 3 } },
+        styleOverrides: { root: { borderRadius: 4 } },
       },
       MuiPaper: {
         defaultProps: { elevation: 0 },
@@ -137,7 +168,7 @@ function makeTheme(mode) {
       MuiOutlinedInput: {
         styleOverrides: {
           root: { backgroundColor: paper },
-          notchedOutline: { borderColor: ink, borderWidth: 1.5 },
+          notchedOutline: { borderColor: controls.border, borderWidth: 1.4 },
         },
       },
       MuiTab: {
@@ -166,7 +197,9 @@ function makeTheme(mode) {
     },
     custom: {
       typography: typographyTokens,
+      controls,
       modeAccents,
+      modeTints,
       pie: {
         noGames: dark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.12)",
       },

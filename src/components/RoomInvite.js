@@ -40,7 +40,7 @@ function RoomInvite({ code, expiresAt, link }) {
             <Typography
               variant="caption"
               sx={{
-                fontWeight: 800,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
               }}
@@ -54,10 +54,10 @@ function RoomInvite({ code, expiresAt, link }) {
                 fontFamily: theme.custom.typography.mono,
                 letterSpacing: "0.15em",
                 fontWeight: 800,
-                border: "2px solid",
-                borderColor: "text.primary",
-                bgcolor: "background.paper",
-                borderRadius: "3px",
+                border: "1.4px solid",
+                borderColor: theme.custom.controls.border,
+                bgcolor: theme.custom.controls.background,
+                borderRadius: "4px",
                 p: 1,
                 display: "inline-block",
                 mt: 0.5,

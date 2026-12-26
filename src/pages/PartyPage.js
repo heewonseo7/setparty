@@ -308,9 +308,7 @@ function PartyRound({ gameId, game, party }) {
         }}
       >
         <Stack spacing={2} sx={{ minWidth: 0 }}>
-          <Paper
-            sx={{ p: 2, border: "2px solid", borderColor: "text.primary" }}
-          >
+          <Paper sx={{ p: 2 }}>
             <Stack
               direction="row"
               justifyContent="space-between"

@@ -124,15 +124,65 @@ test(
         0,
         "game history stays off the main menu",
       );
-      await screenshot(host, "lobby-desktop");
       const modePicker = host.getByRole("radiogroup", {
         name: "Choose a game mode",
       });
-      await modePicker.getByRole("radio", { name: "Versus" }).check();
-      await host
-        .getByText("Race to finish your own deck.", { exact: true })
-        .waitFor();
+      const modeStyles = [
+        {
+          name: "Classic",
+          fill: "rgb(223, 238, 220)",
+          text: "rgb(50, 114, 62)",
+        },
+        {
+          name: "Versus",
+          fill: "rgb(247, 222, 219)",
+          text: "rgb(180, 58, 53)",
+        },
+        {
+          name: "Party",
+          fill: "rgb(236, 222, 243)",
+          text: "rgb(132, 61, 158)",
+        },
+      ];
+      assert.equal(await modePicker.locator("img").count(), 0);
+      for (const active of modeStyles) {
+        await modePicker.getByRole("radio", { name: active.name }).check();
+        await host.mouse.move(0, 0);
+        for (const mode of modeStyles) {
+          const style = await modePicker
+            .getByRole("radio", { name: mode.name })
+            .evaluate((input) => {
+              const style = getComputedStyle(input.closest("label"));
+              return {
+                background: style.backgroundColor,
+                text: style.color,
+                border: style.borderTopColor,
+              };
+            });
+          const selected = mode === active;
+          assert.deepEqual(style, {
+            background: selected ? mode.fill : "rgb(252, 252, 252)",
+            text: selected ? mode.text : "rgb(69, 69, 69)",
+            border: selected ? mode.text : "rgb(85, 85, 85)",
+          });
+        }
+        assert.equal(
+          await host
+            .getByRole("button", { name: "New private game" })
+            .evaluate((button) => getComputedStyle(button).backgroundColor),
+          "rgb(234, 234, 234)",
+          "the primary action remains neutral in every mode",
+        );
+        if (active.name === "Versus")
+          await host
+            .getByText("Race to finish your own deck.", { exact: true })
+            .waitFor();
+        if (active.name !== "Classic")
+          await screenshot(host, `lobby-${active.name.toLowerCase()}-desktop`);
+      }
       await modePicker.getByRole("radio", { name: "Classic" }).check();
+      await host.mouse.move(0, 0);
+      await screenshot(host, "lobby-desktop");
       await host
         .getByRole("button", { name: "Public games", exact: true })
         .click();

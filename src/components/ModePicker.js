@@ -1,9 +1,6 @@
-import Box from "@mui/material/Box";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
-
-import BrandIcon from "./BrandIcon";
 
 function ModePicker({ label, options, value, onChange, disabled }) {
   return (
@@ -37,67 +34,42 @@ function ModePicker({ label, options, value, onChange, disabled }) {
                 }}
               />
             }
-            label={
-              option.icon ? (
-                <Box
-                  component="span"
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 0.5,
-                  }}
-                >
-                  <BrandIcon name={option.icon} size={40} />
-                  {option.label}
-                </Box>
-              ) : (
-                option.label
-              )
-            }
+            label={option.label}
             sx={(theme) => {
-              const accent =
-                theme.custom.modeAccents[option.value] ??
-                theme.palette.text.primary;
+              const { controls, modeAccents, modeTints } = theme.custom;
+              const accent = modeAccents[option.value] ?? controls.border;
+              const fill = modeTints[option.value] ?? controls.primary;
+              const outline = selected ? accent : controls.border;
               return {
                 position: "relative",
                 m: 0,
-                minHeight: option.icon ? 78 : 46,
+                minHeight: 46,
                 justifyContent: "center",
                 textAlign: "center",
                 px: 0.5,
-                border: "2px solid",
-                borderColor: "text.primary",
-                borderRadius: "3px",
-                bgcolor: selected && !option.icon ? accent : "background.paper",
-                color:
-                  selected && !option.icon
-                    ? theme.palette.getContrastText(accent)
-                    : "text.primary",
-                ...(selected &&
-                  option.icon && {
-                    borderColor: accent,
-                    color: accent,
-                  }),
-                boxShadow: selected
-                  ? option.icon
-                    ? `inset 0 -4px 0 ${accent}`
-                    : "none"
-                  : "2px 3px 0 currentColor",
-                transform: selected ? "translate(2px, 3px)" : "none",
+                border: "1.4px solid",
+                borderColor: outline,
+                borderRadius: "4px",
+                bgcolor: selected ? fill : controls.background,
+                color: selected ? accent : controls.text,
+                boxShadow: `0 2px 0 ${outline}`,
                 cursor: disabled ? "default" : "pointer",
                 "& .MuiFormControlLabel-label": {
-                  fontSize: "0.9rem",
-                  fontWeight: 800,
+                  fontSize: "0.95rem",
+                  fontWeight: 600,
                   color: "inherit",
                   overflowWrap: "anywhere",
                 },
                 "&:not(.Mui-disabled):hover": {
-                  bgcolor: selected && !option.icon ? accent : "action.hover",
+                  bgcolor: selected ? fill : controls.hover,
+                },
+                "&:not(.Mui-disabled):active": {
+                  transform: "translateY(2px)",
+                  boxShadow: "none",
                 },
                 "&:has(input:focus-visible)": {
                   outline: "2px solid",
-                  outlineColor: accent,
+                  outlineColor: outline,
                   outlineOffset: 3,
                 },
                 "&.Mui-disabled": {

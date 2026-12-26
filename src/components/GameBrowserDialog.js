@@ -44,13 +44,10 @@ function GameBrowserDialog({ tab, onTabChange, onClose, onGame }) {
       fullWidth
       maxWidth="sm"
       aria-labelledby="game-browser-title"
-      slotProps={{
-        paper: { sx: { border: "2px solid", borderColor: "text.primary" } },
-      }}
     >
       <DialogTitle
         id="game-browser-title"
-        sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 800 }}
+        sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 700 }}
       >
         <BrandIcon name={tab === "public" ? "rooms" : "history"} size={36} />
         Games

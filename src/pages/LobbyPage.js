@@ -26,19 +26,16 @@ const MODE_OPTIONS = [
   {
     value: "normal",
     label: "Classic",
-    icon: "classic",
     description: "Find the most sets on a shared board.",
   },
   {
     value: "versus",
     label: "Versus",
-    icon: "versus",
     description: "Race to finish your own deck.",
   },
   {
     value: "party",
     label: "Party",
-    icon: "party",
     description: "Find sets before time runs out. Last player standing wins.",
   },
 ];
@@ -97,9 +94,9 @@ function LobbyPage() {
     minWidth: 0,
     p: 0.5,
     gap: 0.75,
-    color: "text.primary",
+    color: (theme) => theme.custom.controls.text,
     fontSize: "0.9rem",
-    "&:hover": { color: "secondary.main" },
+    "&:hover": { bgcolor: "action.hover" },
   };
 
   return (
@@ -139,10 +136,7 @@ function LobbyPage() {
               letterSpacing: "-0.065em",
             }}
           >
-            set
-            <Box component="span" sx={{ color: "secondary.main" }}>
-              party
-            </Box>
+            setparty
           </Typography>
           <Typography
             sx={{
@@ -161,7 +155,7 @@ function LobbyPage() {
         </Box>
 
         <Stack
-          spacing={2.5}
+          spacing={2}
           sx={{
             gridArea: "menu",
             minWidth: 0,
@@ -187,13 +181,6 @@ function LobbyPage() {
               fullWidth
               onClick={() => newRoom("private")}
               disabled={busy}
-              sx={(theme) => ({
-                bgcolor: theme.custom.modeAccents[mode],
-                color: theme.palette.getContrastText(
-                  theme.custom.modeAccents[mode],
-                ),
-                "&:hover": { bgcolor: theme.custom.modeAccents[mode] },
-              })}
             >
               New private game
             </Button>
@@ -303,9 +290,6 @@ function LobbyPage() {
           maxWidth="sm"
           onClose={() => setPanel(null)}
           aria-labelledby="lobby-chat-title"
-          slotProps={{
-            paper: { sx: { border: "2px solid", borderColor: "text.primary" } },
-          }}
         >
           <DialogTitle
             id="lobby-chat-title"
@@ -313,7 +297,7 @@ function LobbyPage() {
               display: "flex",
               alignItems: "center",
               gap: 1,
-              fontWeight: 800,
+              fontWeight: 700,
             }}
           >
             <BrandIcon name="chat" size={36} />
