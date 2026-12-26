@@ -275,6 +275,7 @@ function RoomPage() {
               {user.id === game.host ? (
                 <Tooltip
                   arrow
+                  describeChild
                   title="Make sure everyone is in the waiting room! Additional players won't be able to join after the game has started."
                 >
                   <Button
@@ -295,6 +296,7 @@ function RoomPage() {
               ) : (
                 <Tooltip
                   arrow
+                  describeChild
                   title="Currently waiting for the host to start the game. You can leave by pressing this button."
                 >
                   <Button

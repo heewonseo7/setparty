@@ -136,7 +136,9 @@ test(
         "chill speed",
       );
       // Chill gives the test sufficient time for a full page refresh mid-round.
-      const start = host.getByRole("button", { name: "Start game" });
+      const start = host
+        .getByRole("button")
+        .filter({ hasText: /^Start game$/i });
       assert.equal(await start.isEnabled(), false);
       await guest.goto(host.url());
       await spectator.goto(host.url());
