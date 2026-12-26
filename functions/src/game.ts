@@ -1,4 +1,4 @@
-import * as admin from "firebase-admin";
+import type * as admin from "firebase-admin";
 
 interface GameEvent {
   time: number;
@@ -12,7 +12,7 @@ interface GameEvent {
 export type GameMode = "normal" | "setjr" | "setchain" | "ultraset";
 
 /** Generates a random 81-card deck using a Fisher-Yates shuffle. */
-export function generateDeck() {
+export function generateDeck(random = Math.random) {
   const deck: Array<string> = [];
   for (let i = 0; i < 3; i++) {
     for (let j = 0; j < 3; j++) {
@@ -25,7 +25,7 @@ export function generateDeck() {
   }
   // Fisher-Yates
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     const temp = deck[i];
     deck[i] = deck[j];
     deck[j] = temp;
