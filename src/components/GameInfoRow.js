@@ -9,7 +9,7 @@ import { useTheme } from "@mui/material/styles";
 import makeStyles from "@mui/styles/makeStyles";
 
 import useFirebaseRef from "../hooks/useFirebaseRef";
-import { colors, modes } from "../util";
+import { colors, roomModes } from "../util";
 import ElapsedTime from "./ElapsedTime";
 import User from "./User";
 
@@ -26,7 +26,7 @@ function GameInfoRow({ gameId, onClick }) {
   const theme = useTheme();
 
   const [game, loading] = useFirebaseRef(`/games/${gameId}`);
-  if (loading) {
+  if (loading || !game) {
     return null;
   }
   const gameMode = game.mode || "normal";
@@ -75,12 +75,12 @@ function GameInfoRow({ gameId, onClick }) {
           <TableCell
             style={{
               color:
-                colors[modes[gameMode].color][
+                colors[roomModes[gameMode].color][
                   theme.palette.mode === "dark" ? 100 : 900
                 ],
             }}
           >
-            {modes[gameMode].name}
+            {roomModes[gameMode].name}
           </TableCell>
           <TableCell>{actionIcon(host)}</TableCell>
           <TableCell>

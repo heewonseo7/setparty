@@ -33,7 +33,9 @@ function RoomUserList({ game, gameId }) {
         <animated.div style={style}>
           <User
             id={playerId}
-            showRating={game.mode || "normal"}
+            showRating={
+              game.mode === "party" ? undefined : game.mode || "normal"
+            }
             component={Typography}
             variant="body2"
             noWrap

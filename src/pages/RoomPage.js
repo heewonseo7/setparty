@@ -1,5 +1,6 @@
 import DoneIcon from "@mui/icons-material/Done";
 import LinkIcon from "@mui/icons-material/Link";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
@@ -9,7 +10,7 @@ import Paper from "@mui/material/Paper";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import makeStyles from "@mui/styles/makeStyles";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   Navigate,
   useLocation,
@@ -23,9 +24,10 @@ import RoomUserList from "../components/RoomUserList";
 import SimpleInput from "../components/SimpleInput";
 import Subheading from "../components/Subheading";
 import { UserContext } from "../context";
-import firebase from "../firebase";
+import firebase, { startParty } from "../firebase";
 import useFirebaseRef from "../hooks/useFirebaseRef";
 import useKeydown from "../hooks/useKeydown";
+import { PARTY_CONFIG, partyCanStart } from "../party";
 import LoadingPage from "./LoadingPage";
 import NotFoundPage from "./NotFoundPage";
 
@@ -65,11 +67,26 @@ function RoomPage() {
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const startPending = useRef(false);
+  const [error, setError] = useState("");
   const [game, loadingGame] = useFirebaseRef(`games/${gameId}`);
+
+  const partyMode = game?.mode === "party";
+  const playerCount = Object.keys(game?.users ?? {}).length;
+  const joined = !!game?.users && Object.hasOwn(game.users, user.id);
+  const full = partyMode && !joined && playerCount >= PARTY_CONFIG.maxPlayers;
+  const canStart =
+    game?.host === user.id &&
+    game.status === "waiting" &&
+    joined &&
+    (!partyMode || partyCanStart(game, user.id));
 
   useEffect(() => {
     if (
       !leaving &&
+      !full &&
+      !game?.partyStarting &&
       game &&
       game.status === "waiting" &&
       (!game.users || !(user.id in game.users))
@@ -87,7 +104,7 @@ function RoomPage() {
           console.warn(`Failed to join game (${reason})`);
         });
     }
-  }, [user.id, game, gameId, leaving]);
+  }, [user.id, game, gameId, leaving, full]);
 
   useKeydown((event) => {
     if (event.ctrlKey === true && event.keyCode === 13) {
@@ -114,14 +131,33 @@ function RoomPage() {
     navigator.clipboard.writeText(link).then(() => setCopiedLink(true));
   }
 
-  function startGame() {
-    firebase.database().ref(`games/${gameId}`).update({
-      status: "ingame",
-      startedAt: firebase.database.ServerValue.TIMESTAMP,
-    });
+  async function startGame() {
+    if (!canStart || startPending.current) return;
+    startPending.current = true;
+    setStarting(true);
+    setError("");
+    try {
+      if (partyMode) {
+        await startParty({ gameId });
+      } else {
+        await firebase.database().ref(`games/${gameId}`).update({
+          status: "ingame",
+          startedAt: firebase.database.ServerValue.TIMESTAMP,
+        });
+      }
+    } catch (reason) {
+      setError(reason.message || "Could not start the game.");
+      startPending.current = false;
+      setStarting(false);
+    }
   }
 
   function leaveGame() {
+    if (!joined) {
+      navigate("/");
+      return;
+    }
+    if (game.partyStarting) return;
     setLeaving(true);
     const updates = {
       [`games/${gameId}/users/${user.id}`]: null,
@@ -167,6 +203,11 @@ function RoomPage() {
                 <div className={classes.subpanel}>
                   <Subheading>Players</Subheading>
                   <RoomUserList game={game} gameId={gameId} />
+                  {partyMode && (
+                    <Typography variant="caption" color="text.secondary">
+                      {playerCount}/{PARTY_CONFIG.maxPlayers} players
+                    </Typography>
+                  )}
                 </div>
               </Grid>
               <Grid item xs={12} md={6}>
@@ -178,6 +219,7 @@ function RoomPage() {
                         game={game}
                         gameId={gameId}
                         userId={user.id}
+                        onError={setError}
                       />
                     </div>
                   </Grid>
@@ -208,9 +250,32 @@ function RoomPage() {
               </Grid>
             </Grid>
             <Box marginTop={2}>
+              {error && (
+                <Alert severity="error" sx={{ mb: 1 }}>
+                  {error}
+                </Alert>
+              )}
+              {partyMode &&
+                (playerCount < PARTY_CONFIG.minPlayers ||
+                  playerCount > PARTY_CONFIG.maxPlayers) && (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mb: 1 }}
+                  >
+                    Party games require {PARTY_CONFIG.minPlayers}–
+                    {PARTY_CONFIG.maxPlayers} players.
+                  </Typography>
+                )}
+              {full && (
+                <Alert severity="info" sx={{ mb: 1 }}>
+                  Room full. You can spectate when the game starts.
+                </Alert>
+              )}
               {user.id === game.host ? (
                 <Tooltip
                   arrow
+                  describeChild
                   title="Make sure everyone is in the waiting room! Additional players won't be able to join after the game has started."
                 >
                   <Button
@@ -219,23 +284,29 @@ function RoomPage() {
                     color="primary"
                     fullWidth
                     onClick={startGame}
+                    disabled={!canStart || starting}
                   >
-                    Start game
+                    {starting
+                      ? "Starting…"
+                      : game.partyStarting
+                        ? "Retry start"
+                        : "Start game"}
                   </Button>
                 </Tooltip>
               ) : (
                 <Tooltip
                   arrow
+                  describeChild
                   title="Currently waiting for the host to start the game. You can leave by pressing this button."
                 >
                   <Button
                     size="large"
                     variant="outlined"
                     fullWidth
-                    disabled={leaving}
+                    disabled={leaving || (joined && game.partyStarting)}
                     onClick={leaveGame}
                   >
-                    Leave game
+                    {joined ? "Leave game" : "Back to lobby"}
                   </Button>
                 </Tooltip>
               )}

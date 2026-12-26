@@ -82,3 +82,42 @@ jobs:
       - run: npm install -g firebase-tools@13.35.1
 
       - run: npm run test:party:integration
+
+  party_browser:
+    name: Party Browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - run: npm ci
+
+      - run: npm ci
+        working-directory: functions
+
+      - run: npm run build
+        working-directory: functions
+
+      - run: npm run build:dev
+
+      - run: npm install -g firebase-tools@13.35.1
+
+      # Keep the test runner separate from the app's locked dependencies.
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/setparty-browser" --no-save --package-lock=false playwright@1.51.1
+          ln -s "$RUNNER_TEMP/setparty-browser/node_modules/playwright" node_modules/playwright
+
+      - run: node node_modules/playwright/cli.js install --with-deps chromium
+
+      - run:
+          firebase emulators:exec --only auth,database,functions --project
+          demo-setparty "node --test --test-force-exit tests/party.browser.mjs"

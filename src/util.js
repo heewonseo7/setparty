@@ -80,6 +80,16 @@ export const modes = {
   },
 };
 
+export const roomModes = {
+  ...modes,
+  party: {
+    name: "Party",
+    color: "orange",
+    description: "Find a set before time runs out. Last player standing wins.",
+    setType: "Set",
+  },
+};
+
 export const standardLayouts = {
   QWERTY: {
     verticalLayout: "123qweasdzxcrtyfghvbnuiojkl",
@@ -353,6 +363,7 @@ export function formatTime(t, hideSubsecond) {
 /** Returns true if a game actually has hints enabled. */
 export function hasHint(game) {
   return (
+    game.mode !== "party" &&
     game.enableHint &&
     game.users &&
     Object.keys(game.users).length === 1 &&
