@@ -105,7 +105,14 @@ test(
         .getByRole("button")
         .filter({ hasText: /^Start game$/i });
       assert.equal(await start.isEnabled(), false);
-      await guest.goto(host.url());
+      const code = await host.getByTestId("room-code").textContent();
+      await guest.goto(url);
+      await guest
+        .getByRole("textbox", { name: "Room code" })
+        .fill(code.toLowerCase());
+      await guest.getByRole("button", { name: "Join", exact: true }).click();
+      await guest.waitForURL("**/room/*");
+      assert.equal(new URL(guest.url()).pathname, new URL(host.url()).pathname);
       await until(
         async () =>
           Object.keys((await read(`games/${gameId}/users`)) ?? {}).length === 2,

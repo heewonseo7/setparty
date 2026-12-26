@@ -21,6 +21,7 @@ import { Navigate } from "react-router-dom";
 import Chat from "../components/Chat";
 import GameInfoRow from "../components/GameInfoRow";
 import InternalLink from "../components/InternalLink";
+import JoinRoomForm from "../components/JoinRoomForm";
 import { UserContext } from "../context";
 import firebase, { createGame } from "../firebase";
 import useFirebaseQuery from "../hooks/useFirebaseQuery";
@@ -79,14 +80,11 @@ const useStyles = makeStyles((theme) => ({
       display: "flex",
       flexDirection: "column",
       justifyContent: "center",
-      "& button": {
-        margin: "12px 0",
-      },
+      gap: theme.spacing(2),
     },
     [theme.breakpoints.down("sm")]: {
-      "& button": {
-        marginBottom: theme.spacing(1),
-      },
+      display: "grid",
+      gap: theme.spacing(1),
     },
   },
   chatColumn: {
@@ -287,7 +285,7 @@ function LobbyPage() {
             <Tooltip
               arrow
               placement="bottom"
-              title="Create a new private game. Only players you share the link with will be able to join."
+              title="Create a new private game. Share the room code or invite link with friends."
             >
               <Button
                 variant="contained"
@@ -299,6 +297,10 @@ function LobbyPage() {
                 New private game
               </Button>
             </Tooltip>
+            <JoinRoomForm
+              disabled={waiting}
+              onJoin={(gameId) => setRedirect(`/room/${gameId}`)}
+            />
           </div>
           <div className={classes.gameCounters}>
             <Typography variant="body2">

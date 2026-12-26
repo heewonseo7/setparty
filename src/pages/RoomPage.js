@@ -1,11 +1,8 @@
-import DoneIcon from "@mui/icons-material/Done";
-import LinkIcon from "@mui/icons-material/Link";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Grid from "@mui/material/Grid";
-import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
@@ -20,8 +17,8 @@ import {
 
 import Chat from "../components/Chat";
 import GameSettings from "../components/GameSettings";
+import RoomInvite from "../components/RoomInvite";
 import RoomUserList from "../components/RoomUserList";
-import SimpleInput from "../components/SimpleInput";
 import Subheading from "../components/Subheading";
 import { UserContext } from "../context";
 import firebase, { startParty, startVersus } from "../firebase";
@@ -37,14 +34,6 @@ const useStyles = makeStyles((theme) => ({
     background: theme.palette.background.panel,
     padding: theme.spacing(1),
     borderRadius: 4,
-  },
-  shareLink: {
-    display: "flex",
-    alignItems: "center",
-    "& > input": {
-      flexGrow: 1,
-      color: theme.palette.secondary.main,
-    },
   },
   chatPanel: {
     display: "flex",
@@ -66,7 +55,6 @@ function RoomPage() {
   const classes = useStyles();
   const navigate = useNavigate();
 
-  const [copiedLink, setCopiedLink] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [starting, setStarting] = useState(false);
   const startPending = useRef(false);
@@ -133,10 +121,6 @@ function RoomPage() {
   // Current href, without the query string or hash
   const link = window.location.origin + location.pathname;
 
-  function handleCopy() {
-    navigator.clipboard.writeText(link).then(() => setCopiedLink(true));
-  }
-
   async function startGame() {
     if (!canStart || startPending.current) return;
     startPending.current = true;
@@ -198,7 +182,7 @@ function RoomPage() {
                 title={
                   game.access === "public"
                     ? "Anyone can join this game."
-                    : "Only players with the link can join this game."
+                    : "Players with the code or link can join this game."
                 }
               >
                 <span style={{ opacity: 0.4 }}>
@@ -234,24 +218,11 @@ function RoomPage() {
                   <Grid item xs={12}>
                     <div className={classes.subpanel}>
                       <Subheading>Inviting Friends</Subheading>
-                      <Typography variant="body1">
-                        To invite someone to play, share this URL:
-                        <span className={classes.shareLink}>
-                          <SimpleInput
-                            readOnly
-                            value={link}
-                            onFocus={(event) => event.target.select()}
-                          />
-                          <Tooltip
-                            placement="top"
-                            title={copiedLink ? "Link copied" : "Copy link"}
-                          >
-                            <IconButton onClick={handleCopy} size="large">
-                              {copiedLink ? <DoneIcon /> : <LinkIcon />}
-                            </IconButton>
-                          </Tooltip>
-                        </span>
-                      </Typography>
+                      <RoomInvite
+                        code={game.roomCode}
+                        expiresAt={game.roomCodeExpiresAt}
+                        link={link}
+                      />
                     </div>
                   </Grid>
                 </Grid>
