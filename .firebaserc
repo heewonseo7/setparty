@@ -1,5 +1,12 @@
 {
   "projects": {
     "default": "demo-setparty"
+  },
+  "targets": {
+    "demo-setparty": {
+      "database": {
+        "primary": ["demo-setparty"]
+      }
+    }
   }
 }

@@ -53,7 +53,8 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "test": "vitest",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:party:integration": "firebase emulators:exec --only auth,database,functions --project demo-setparty \"node --test --test-force-exit tests/party.integration.mjs\""
   },
   "browserslist": [
     ">0.2%",
