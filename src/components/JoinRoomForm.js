@@ -6,6 +6,7 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
 import { resolveRoomCode } from "../firebase";
+import BrandIcon from "./BrandIcon";
 
 const validCode = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
@@ -32,7 +33,17 @@ function JoinRoomForm({ disabled, onJoin, onPendingChange }) {
 
   return (
     <Box component="form" onSubmit={submit} sx={{ width: "100%" }}>
-      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 800 }}>
+      <Typography
+        variant="subtitle2"
+        sx={{
+          mb: 1,
+          fontWeight: 800,
+          display: "flex",
+          alignItems: "center",
+          gap: 0.75,
+        }}
+      >
+        <BrandIcon name="join" size={28} />
         Join a room
       </Typography>
       <Box sx={{ display: "flex", gap: 1 }}>

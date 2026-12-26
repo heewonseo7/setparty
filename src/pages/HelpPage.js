@@ -6,6 +6,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useContext } from "react";
 
+import BrandIcon from "../components/BrandIcon";
 import CardSample from "../components/CardSample";
 import InternalLink from "../components/InternalLink";
 import { SettingsContext } from "../context";
@@ -79,7 +80,12 @@ function HelpPage() {
     <Container maxWidth="md" sx={{ py: { xs: 3, sm: 5 } }}>
       <Stack spacing={4}>
         <Box>
-          <Typography variant="h1" gutterBottom>
+          <Typography
+            variant="h1"
+            gutterBottom
+            sx={{ display: "flex", alignItems: "center", gap: 1.5 }}
+          >
+            <BrandIcon name="help" size={56} />
             How to play
           </Typography>
           <Typography sx={{ maxWidth: 620 }}>
@@ -166,8 +172,14 @@ function HelpPage() {
             <Box>
               <Typography
                 fontWeight={800}
-                sx={{ color: (theme) => theme.custom.modeAccents.normal }}
+                sx={{
+                  color: (theme) => theme.custom.modeAccents.normal,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                }}
               >
+                <BrandIcon name="classic" size={34} />
                 Classic
               </Typography>
               <Typography>
@@ -180,8 +192,14 @@ function HelpPage() {
             <Box>
               <Typography
                 fontWeight={800}
-                sx={{ color: (theme) => theme.custom.modeAccents.versus }}
+                sx={{
+                  color: (theme) => theme.custom.modeAccents.versus,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                }}
               >
+                <BrandIcon name="versus" size={34} />
                 Versus
               </Typography>
               <Typography>
@@ -193,8 +211,14 @@ function HelpPage() {
             <Box>
               <Typography
                 fontWeight={800}
-                sx={{ color: (theme) => theme.custom.modeAccents.party }}
+                sx={{
+                  color: (theme) => theme.custom.modeAccents.party,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                }}
               >
+                <BrandIcon name="party" size={34} />
                 Party
               </Typography>
               <Typography>

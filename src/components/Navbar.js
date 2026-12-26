@@ -21,6 +21,7 @@ import { version } from "../config";
 import { SettingsContext, UserContext } from "../context";
 import firebase from "../firebase";
 import AccountOptionsDialog from "./AccountOptionsDialog";
+import BrandIcon from "./BrandIcon";
 import ColorChoiceDialog from "./ColorChoiceDialog";
 import InternalLink from "./InternalLink";
 import KeyboardLayoutDialog from "./KeyboardLayoutDialog";
@@ -74,7 +75,21 @@ function Navbar({
 
   return (
     <AppBar position="relative" color="transparent" elevation={0}>
-      <Toolbar variant="dense" sx={{ gap: { xs: 0, sm: 0.5 }, minHeight: 56 }}>
+      <Toolbar
+        variant="dense"
+        sx={{
+          gap: { xs: 0.5, sm: 0.75 },
+          minHeight: 64,
+          "& > .MuiIconButton-root": {
+            border: "1.5px solid",
+            borderColor: "text.primary",
+            borderRadius: "3px",
+            p: { xs: 0.6, sm: 0.85 },
+            boxShadow: "1px 2px 0 currentColor",
+            "&:active": { transform: "translate(1px, 2px)", boxShadow: "none" },
+          },
+        }}
+      >
         <Typography
           variant="h6"
           component="div"
@@ -85,29 +100,26 @@ function Navbar({
             letterSpacing: "-0.055em",
           }}
         >
-          <InternalLink underline="none" color="inherit" to="/">
+          <InternalLink
+            underline="none"
+            color="inherit"
+            to="/"
+            aria-label="setparty home"
+          >
             <Box
               component="span"
-              sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 0.75,
+                fontFamily: (theme) => theme.custom.typography.display,
+                fontSize: "1.4rem",
+                fontWeight: 700,
+                letterSpacing: "-0.05em",
+              }}
             >
+              <BrandIcon name="logo" size={36} />
               setparty
-              <Box
-                component="span"
-                aria-hidden="true"
-                sx={{ display: "inline-flex", gap: "2px" }}
-              >
-                {["normal", "versus", "party"].map((mode) => (
-                  <Box
-                    key={mode}
-                    component="span"
-                    sx={(theme) => ({
-                      width: 5,
-                      height: 10,
-                      bgcolor: theme.custom.modeAccents[mode],
-                    })}
-                  />
-                ))}
-              </Box>
             </Box>
           </InternalLink>
         </Typography>

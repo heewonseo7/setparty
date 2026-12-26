@@ -138,3 +138,12 @@ jobs:
           firebase emulators:exec --only auth,database,functions --project demo-setparty "node --test --test-force-exit tests/${MODE}.browser.mjs"
         env:
           MODE: ${{ matrix.mode }}
+          UI_SCREENSHOT_DIR: ${{ runner.temp }}/setparty-ui
+
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.mode == 'versus'
+        with:
+          name: ui-preview
+          path: ${{ runner.temp }}/setparty-ui
+          if-no-files-found: ignore
+          retention-days: 7

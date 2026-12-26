@@ -1,85 +1,63 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
-import Divider from "@mui/material/Divider";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import Link from "@mui/material/Link";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Tab from "@mui/material/Tab";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import generate from "project-name-generator";
-import { useContext, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 
+import BrandIcon from "../components/BrandIcon";
 import Chat from "../components/Chat";
-import GameInfoRow from "../components/GameInfoRow";
+import GameBrowserDialog from "../components/GameBrowserDialog";
 import InternalLink from "../components/InternalLink";
 import JoinRoomForm from "../components/JoinRoomForm";
 import LobbyIllustration from "../components/LobbyIllustration";
 import ModePicker from "../components/ModePicker";
-import { UserContext } from "../context";
-import firebase, { createGame } from "../firebase";
-import useFirebaseQuery from "../hooks/useFirebaseQuery";
-import useFirebaseRef from "../hooks/useFirebaseRef";
+import { createGame } from "../firebase";
 import useKeydown from "../hooks/useKeydown";
 
 const MODE_OPTIONS = [
   {
     value: "normal",
     label: "Classic",
+    icon: "classic",
     description: "Find the most sets on a shared board.",
   },
   {
     value: "versus",
     label: "Versus",
+    icon: "versus",
     description: "Race to finish your own deck.",
   },
   {
     value: "party",
     label: "Party",
+    icon: "party",
     description: "Find sets before time runs out. Last player standing wins.",
   },
 ];
 
 function LobbyPage() {
-  const user = useContext(UserContext);
   const [redirect, setRedirect] = useState(null);
   const [waiting, setWaiting] = useState(false);
   const [joining, setJoining] = useState(false);
   const [creationError, setCreationError] = useState("");
   const [mode, setMode] = useState("normal");
-  const [tabValue, setTabValue] = useState(0);
-  const [showChat, setShowChat] = useState(false);
+  const [panel, setPanel] = useState(null);
   const creating = useRef(false);
-
-  const gamesQuery = useMemo(
-    () =>
-      firebase.database().ref("/publicGames").orderByValue().limitToLast(35),
-    [],
-  );
-  const games = useFirebaseQuery(gamesQuery);
-  const myGamesQuery = useMemo(
-    () =>
-      firebase
-        .database()
-        .ref(`/userGames/${user.id}`)
-        .orderByValue()
-        .limitToLast(35),
-    [user.id],
-  );
-  const myGames = useFirebaseQuery(myGamesQuery);
-  const [stats, loadingStats] = useFirebaseRef("/stats");
 
   const busy = waiting || joining;
   useKeydown((event) => {
-    if (event.target?.matches?.("input, textarea, [contenteditable=true]"))
+    if (
+      panel ||
+      event.target?.matches?.("input, textarea, [contenteditable=true]")
+    )
       return;
     if (event.ctrlKey && !event.shiftKey && event.key === "Enter")
       newRoom("public");
@@ -113,200 +91,241 @@ function LobbyPage() {
     }
   }
 
-  const gameIds = Object.keys(
-    (tabValue === 0 ? games : myGames) ?? {},
-  ).reverse();
+  const utilityStyle = {
+    justifyContent: "flex-start",
+    textAlign: "left",
+    minWidth: 0,
+    p: 0.5,
+    gap: 0.75,
+    color: "text.primary",
+    fontSize: "0.9rem",
+    "&:hover": { color: "secondary.main" },
+  };
 
   return (
-    <Container maxWidth="lg" sx={{ pt: { xs: 3, sm: 6 }, pb: 4 }}>
-      <Box sx={{ maxWidth: 1080, mx: "auto" }}>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 440px)",
-              md: "440px minmax(0, 1fr)",
-            },
-            justifyContent: "center",
-            alignItems: "center",
-            gap: { md: 6 },
-          }}
-        >
-          <Stack spacing={2.5} sx={{ minWidth: 0 }}>
-            <Typography
-              variant="h1"
-              aria-label="setparty"
-              sx={{ fontSize: { xs: "3.6rem", sm: "5rem" }, lineHeight: 1 }}
-            >
-              set
-              <Box component="span" sx={{ color: "secondary.main" }}>
-                party
-              </Box>
-            </Typography>
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                Choose a game
-              </Typography>
-              <ModePicker
-                label="Choose a game mode"
-                options={MODE_OPTIONS}
-                value={mode}
-                disabled={busy}
-                onChange={setMode}
-              />
-              <Typography variant="body2" sx={{ mt: 1.5, minHeight: 40 }}>
-                {
-                  MODE_OPTIONS.find((option) => option.value === mode)
-                    .description
-                }
-              </Typography>
-            </Box>
-            <Stack spacing={1.25}>
-              <Button
-                variant="contained"
-                size="large"
-                fullWidth
-                onClick={() => newRoom("private")}
-                disabled={busy}
-                sx={(theme) => ({
-                  bgcolor: theme.custom.modeAccents[mode],
-                  color: theme.palette.getContrastText(
-                    theme.custom.modeAccents[mode],
-                  ),
-                  "&:hover": { bgcolor: theme.custom.modeAccents[mode] },
-                })}
-              >
-                New private game
-              </Button>
-              <Button
-                variant="outlined"
-                fullWidth
-                onClick={() => newRoom("public")}
-                disabled={busy}
-              >
-                Create public game
-              </Button>
-              {creationError && (
-                <Typography color="error" role="alert" variant="body2">
-                  {creationError}
-                </Typography>
-              )}
-            </Stack>
-            <Divider />
-            <JoinRoomForm
-              disabled={waiting}
-              onPendingChange={setJoining}
-              onJoin={(gameId) => setRedirect(`/room/${gameId}`)}
-            />
-            <InternalLink
-              to="/help"
-              sx={{ fontWeight: 700, alignSelf: "flex-start" }}
-            >
-              How to play
-            </InternalLink>
-          </Stack>
-          <LobbyIllustration />
-        </Box>
-        <Divider sx={{ my: 4 }} />
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          flexWrap="wrap"
-          gap={1}
-        >
-          <Tabs
-            value={tabValue}
-            onChange={(_, next) => setTabValue(next)}
-            aria-label="Game lists"
-          >
-            <Tab label="Public games" />
-            <Tab label="Your games" />
-          </Tabs>
-          <Typography variant="caption" color="text.secondary">
-            {loadingStats ? "…" : (stats?.onlineUsers || 0).toLocaleString()}{" "}
-            online
-          </Typography>
-        </Stack>
-        <TableContainer component={Paper} sx={{ maxHeight: 340, mt: 1 }}>
-          <Table
-            size="small"
-            stickyHeader
+    <Container maxWidth="lg" sx={{ pt: { xs: 3, sm: 5, md: 7 }, pb: 3 }}>
+      <Box
+        sx={{
+          maxWidth: 1100,
+          mx: "auto",
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr) 100px",
+            sm: "minmax(0, 1fr) 200px",
+            md: "minmax(0, 440px) minmax(0, 1fr)",
+          },
+          gridTemplateAreas: {
+            xs: '"intro art" "menu menu"',
+            md: '"intro art" "menu art"',
+          },
+          alignItems: "center",
+          columnGap: { xs: 1, sm: 3, md: 5 },
+          rowGap: { xs: 2.5, sm: 3 },
+        }}
+      >
+        <Box sx={{ gridArea: "intro", minWidth: 0 }}>
+          <Typography
+            variant="h1"
+            aria-label="setparty"
             sx={{
-              whiteSpace: "nowrap",
-              "& tbody tr": { cursor: "pointer" },
-              "& tbody tr:hover": { bgcolor: "action.hover" },
+              fontSize: {
+                xs: "clamp(2.8rem, 10vw, 4.2rem)",
+                sm: "4.6rem",
+                md: "5.6rem",
+              },
+              lineHeight: 0.98,
+              letterSpacing: "-0.075em",
             }}
           >
-            <TableHead>
-              <TableRow>
-                <TableCell>Host</TableCell>
-                <TableCell>Players</TableCell>
-                <TableCell>Mode</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Created</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {gameIds.map((gameId) => (
-                <GameInfoRow
-                  key={gameId}
-                  gameId={gameId}
-                  onClick={() => {
-                    if (!busy) setRedirect(`/room/${gameId}`);
-                  }}
-                />
-              ))}
-              {gameIds.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    sx={{ py: 3, textAlign: "center", color: "text.secondary" }}
-                  >
-                    {tabValue === 0
-                      ? "No public games yet."
-                      : "Your games will appear here."}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-        <Box sx={{ mt: 2 }}>
-          <Button
-            size="small"
-            onClick={() => setShowChat(!showChat)}
-            aria-expanded={showChat}
+            setparty
+          </Typography>
+          <Typography
+            sx={{
+              mt: 1.5,
+              maxWidth: 360,
+              fontSize: { xs: "1rem", sm: "1.08rem" },
+              lineHeight: 1.55,
+            }}
           >
-            {showChat ? "Hide lobby chat" : "Show lobby chat"}
-          </Button>
-          {showChat && (
-            <Paper
-              sx={{
-                height: 280,
-                display: "flex",
-                flexDirection: "column",
-                p: 1,
-                mt: 1,
-              }}
-            >
-              <Chat title="Lobby Chat" messageLimit={30} showMessageTimes />
-            </Paper>
-          )}
+            Find three cards that fit. Play solo or race your friends.
+          </Typography>
         </Box>
-        <Stack direction="row" gap={2} sx={{ mt: 3, flexWrap: "wrap" }}>
-          <InternalLink to="/about">About</InternalLink>
-          <InternalLink to="/conduct">Conduct</InternalLink>
-          <Link
-            target="_blank"
-            rel="noopener"
-            href="https://github.com/heewonseo7/setparty"
-            underline="hover"
+
+        <Box sx={{ gridArea: "art", minWidth: 0 }}>
+          <LobbyIllustration />
+        </Box>
+
+        <Stack
+          spacing={2.5}
+          sx={{
+            gridArea: "menu",
+            minWidth: 0,
+            maxWidth: { sm: 440, md: "none" },
+          }}
+        >
+          <Box>
+            <ModePicker
+              label="Choose a game mode"
+              options={MODE_OPTIONS}
+              value={mode}
+              disabled={busy}
+              onChange={setMode}
+            />
+            <Typography variant="body2" sx={{ mt: 1.5, minHeight: 36 }}>
+              {MODE_OPTIONS.find((option) => option.value === mode).description}
+            </Typography>
+          </Box>
+          <Stack spacing={1.25}>
+            <Button
+              variant="contained"
+              size="large"
+              fullWidth
+              onClick={() => newRoom("private")}
+              disabled={busy}
+              sx={(theme) => ({
+                bgcolor: theme.custom.modeAccents[mode],
+                color: theme.palette.getContrastText(
+                  theme.custom.modeAccents[mode],
+                ),
+                "&:hover": { bgcolor: theme.custom.modeAccents[mode] },
+              })}
+            >
+              New private game
+            </Button>
+            <Button
+              variant="outlined"
+              fullWidth
+              onClick={() => newRoom("public")}
+              disabled={busy}
+            >
+              Create public game
+            </Button>
+            {creationError && (
+              <Typography color="error" role="alert" variant="body2">
+                {creationError}
+              </Typography>
+            )}
+          </Stack>
+          <JoinRoomForm
+            disabled={waiting}
+            onPendingChange={setJoining}
+            onJoin={(gameId) => setRedirect(`/room/${gameId}`)}
+          />
+          <Box
+            component="nav"
+            aria-label="Game menu"
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 0.5,
+              borderTop: "1px solid",
+              borderColor: "divider",
+              pt: 1,
+            }}
           >
-            GitHub
-          </Link>
+            <Button component={InternalLink} to="/help" sx={utilityStyle}>
+              <BrandIcon name="help" size={30} />
+              How to play
+            </Button>
+            <Button
+              onClick={() => setPanel("public")}
+              disabled={busy}
+              sx={utilityStyle}
+            >
+              <BrandIcon name="rooms" size={30} />
+              Public games
+            </Button>
+            <Button
+              onClick={() => setPanel("history")}
+              disabled={busy}
+              sx={utilityStyle}
+            >
+              <BrandIcon name="history" size={30} />
+              Your games
+            </Button>
+            <Button
+              onClick={() => setPanel("chat")}
+              disabled={busy}
+              sx={utilityStyle}
+            >
+              <BrandIcon name="chat" size={30} />
+              Lobby chat
+            </Button>
+          </Box>
         </Stack>
       </Box>
+      <Stack
+        component="footer"
+        direction="row"
+        gap={2}
+        sx={{
+          mt: { xs: 4, md: 6 },
+          flexWrap: "wrap",
+          justifyContent: "center",
+          fontSize: "0.85rem",
+          color: "text.secondary",
+        }}
+      >
+        <InternalLink color="inherit" to="/about">
+          About
+        </InternalLink>
+        <InternalLink color="inherit" to="/conduct">
+          Conduct
+        </InternalLink>
+        <Link
+          color="inherit"
+          target="_blank"
+          rel="noopener"
+          href="https://github.com/heewonseo7/setparty"
+          underline="hover"
+        >
+          GitHub
+        </Link>
+      </Stack>
+
+      {(panel === "public" || panel === "history") && (
+        <GameBrowserDialog
+          tab={panel}
+          onTabChange={setPanel}
+          onClose={() => setPanel(null)}
+          onGame={(gameId) => setRedirect(`/room/${gameId}`)}
+        />
+      )}
+      {panel === "chat" && (
+        <Dialog
+          open
+          fullWidth
+          maxWidth="sm"
+          onClose={() => setPanel(null)}
+          aria-labelledby="lobby-chat-title"
+          slotProps={{
+            paper: { sx: { border: "2px solid", borderColor: "text.primary" } },
+          }}
+        >
+          <DialogTitle
+            id="lobby-chat-title"
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              fontWeight: 800,
+            }}
+          >
+            <BrandIcon name="chat" size={36} />
+            Lobby chat
+          </DialogTitle>
+          <DialogContent
+            sx={{ height: 320, display: "flex", flexDirection: "column" }}
+          >
+            <Chat title="Messages" messageLimit={30} showMessageTimes />
+          </DialogContent>
+          <DialogActions sx={{ p: 2, pt: 0 }}>
+            <Button variant="outlined" onClick={() => setPanel(null)}>
+              Close
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
     </Container>
   );
 }

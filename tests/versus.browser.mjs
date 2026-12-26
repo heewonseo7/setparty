@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright";
@@ -20,6 +22,26 @@ const require = createRequire(
 const adminApp = require("firebase-admin/app");
 const adminDatabase = require("firebase-admin/database");
 const { listSets } = require("../functions/lib/party.js");
+
+async function screenshot(page, name) {
+  const directory = process.env.UI_SCREENSHOT_DIR;
+  if (!directory) return;
+  await mkdir(directory, { recursive: true });
+  await page.screenshot({
+    path: join(directory, name + ".png"),
+    fullPage: true,
+  });
+}
+
+async function checkArtwork(page) {
+  await page.waitForFunction(() => {
+    const images = [...document.querySelectorAll('img[src^="/brand/"]')];
+    return (
+      images.length > 0 &&
+      images.every((image) => image.complete && image.naturalWidth > 0)
+    );
+  });
+}
 
 async function until(read, description, timeout = 30000) {
   const deadline = Date.now() + timeout;
@@ -96,6 +118,36 @@ test(
           .evaluate((element) => getComputedStyle(element).backgroundColor),
         "rgb(255, 255, 255)",
       );
+      await checkArtwork(host);
+      assert.equal(
+        await host.getByRole("table").count(),
+        0,
+        "game history stays off the main menu",
+      );
+      await screenshot(host, "lobby-desktop");
+      const modePicker = host.getByRole("radiogroup", {
+        name: "Choose a game mode",
+      });
+      await modePicker.getByRole("radio", { name: "Versus" }).check();
+      await host
+        .getByText("Race to finish your own deck.", { exact: true })
+        .waitFor();
+      await modePicker.getByRole("radio", { name: "Classic" }).check();
+      await host
+        .getByRole("button", { name: "Public games", exact: true })
+        .click();
+      const gameBrowser = host.getByRole("dialog", { name: "Games" });
+      await gameBrowser.getByRole("tab", { name: "Your games" }).click();
+      await gameBrowser
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
+      await gameBrowser.waitFor({ state: "hidden" });
+      await host
+        .getByRole("button", { name: "Lobby chat", exact: true })
+        .click();
+      const chat = host.getByRole("dialog", { name: "Lobby chat" });
+      await chat.getByRole("button", { name: "Close", exact: true }).click();
+      await chat.waitFor({ state: "hidden" });
       await host
         .getByRole("link", { name: "How to play", exact: true })
         .click();
@@ -104,6 +156,8 @@ test(
         await host.getByText("✓ Valid set", { exact: true }).count(),
         2,
       );
+      await checkArtwork(host);
+      await screenshot(host, "help-desktop");
       await host.getByRole("link", { name: "Play now" }).click();
       await host.getByRole("heading", { name: "setparty", level: 1 }).waitFor();
       // Check the room-code flow on a narrow screen; restore desktop before playing.
@@ -136,6 +190,8 @@ test(
         true,
         "lobby has no mobile horizontal overflow",
       );
+      await checkArtwork(guest);
+      await screenshot(guest, "lobby-mobile");
       await guest
         .getByRole("textbox", { name: "Room code" })
         .fill(code.toLowerCase());

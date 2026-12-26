@@ -2,6 +2,7 @@ import { grey, red } from "@mui/material/colors";
 import { createTheme } from "@mui/material/styles";
 
 export const typographyTokens = {
+  display: 'Georgia, "Times New Roman", serif',
   sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 };
@@ -33,8 +34,9 @@ const common = {
     fontWeightMedium: 600,
     fontWeightBold: 700,
     h1: {
-      fontSize: "clamp(2rem, 4vw, 3rem)",
-      fontWeight: 850,
+      fontFamily: typographyTokens.display,
+      fontSize: "clamp(2.25rem, 4vw, 3.5rem)",
+      fontWeight: 700,
       letterSpacing: "-0.045em",
       lineHeight: 1.12,
     },
