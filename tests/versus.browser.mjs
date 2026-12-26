@@ -179,6 +179,15 @@ test(
         .filter({ hasText: /^Start game$/i });
       assert.equal(await start.isEnabled(), false);
       const code = await host.getByTestId("room-code").textContent();
+      const waitingChat = await host
+        .getByTestId("game-chat-panel")
+        .boundingBox();
+      const roomCode = await host.getByTestId("room-code").boundingBox();
+      assert.ok(
+        waitingChat.x > roomCode.x + roomCode.width,
+        "waiting room chat is on the right",
+      );
+      await screenshot(host, "waiting-room-desktop");
       await guest.goto(url);
       await guest
         .getByRole("heading", { name: "setparty", level: 1 })
@@ -252,6 +261,13 @@ test(
         }
       }
       await Promise.all([ready(host, 0), ready(guest, 0)]);
+      const raceChat = await host.getByTestId("game-chat-panel").boundingBox();
+      const raceBoard = await host.getByTestId("versus-board").boundingBox();
+      assert.ok(
+        raceChat.x >= raceBoard.x + raceBoard.width,
+        "versus chat is to the right of the board",
+      );
+      await screenshot(host, "versus-desktop");
       const original = await readBoard(hostUid);
       assert.deepEqual(original, await readBoard(guestUid));
       const cards = listSets(original.cards)[0];

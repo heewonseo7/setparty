@@ -12,8 +12,8 @@ import Typography from "@mui/material/Typography";
 import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 
-import Chat from "../components/Chat";
 import Game from "../components/Game";
+import GameChatPanel from "../components/GameChatPanel";
 import ResponsiveSetCard from "../components/ResponsiveSetCard";
 import User from "../components/User";
 import { UserContext } from "../context";
@@ -421,9 +421,7 @@ function PartyRound({ gameId, game, party }) {
 
         <Stack spacing={2}>
           <Players party={party} uid={user.id} />
-          <Paper sx={{ p: 1, height: 260, display: "flex" }}>
-            <Chat title="Game Chat" messageLimit={200} gameId={gameId} />
-          </Paper>
+          <GameChatPanel gameId={gameId} height={{ xs: 240, md: 320 }} />
         </Stack>
       </Box>
     </Container>

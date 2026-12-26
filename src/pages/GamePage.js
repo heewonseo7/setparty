@@ -12,8 +12,8 @@ import useSound from "use-sound";
 
 import failSfx from "../assets/failedSetSound.mp3";
 import foundSfx from "../assets/successfulSetSound.mp3";
-import Chat from "../components/Chat";
 import Game from "../components/Game";
+import GameChatPanel from "../components/GameChatPanel";
 import GameSidebar from "../components/GameSidebar";
 import Loading from "../components/Loading";
 import SnackContent from "../components/SnackContent";
@@ -403,29 +403,9 @@ function ClassicGamePage({ gameId, game }) {
         <Grid
           item
           xs={12}
-          sm={4}
-          md={3}
-          order={{ xs: 3, sm: 1 }}
-          className={classes.sideColumn}
-        >
-          <Paper style={{ display: "flex", height: "100%", padding: 8 }}>
-            <Chat
-              title="Game Chat"
-              messageLimit={200}
-              gameId={gameId}
-              history={history}
-              startedAt={game.startedAt}
-              gameMode={gameMode}
-            />
-          </Paper>
-        </Grid>
-
-        <Grid
-          item
-          xs={12}
           sm={8}
           md={6}
-          order={{ xs: 1, sm: 2 }}
+          order={{ xs: 1, md: 2 }}
           position="relative"
           className={classes.mainColumn}
         >
@@ -480,7 +460,7 @@ function ClassicGamePage({ gameId, game }) {
           item
           xs={12}
           md={3}
-          order={{ xs: 2, sm: 3 }}
+          order={{ xs: 2, sm: 3, md: 1 }}
           className={classes.sideColumn}
         >
           <GameSidebar game={game} scores={scores} leaderboard={leaderboard} />
@@ -500,6 +480,22 @@ function ClassicGamePage({ gameId, game }) {
               </Button>
             )}
           </Box>
+        </Grid>
+        <Grid
+          item
+          xs={12}
+          sm={4}
+          md={3}
+          order={{ xs: 3, sm: 2, md: 3 }}
+          className={classes.sideColumn}
+        >
+          <GameChatPanel
+            height={{ xs: 240, sm: 400, lg: 520 }}
+            gameId={gameId}
+            history={history}
+            startedAt={game.startedAt}
+            gameMode={gameMode}
+          />
         </Grid>
       </Grid>
     </Container>

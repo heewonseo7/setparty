@@ -20,8 +20,8 @@ import {
 } from "react";
 import { Navigate } from "react-router-dom";
 
-import Chat from "../components/Chat";
 import Game from "../components/Game";
+import GameChatPanel from "../components/GameChatPanel";
 import User from "../components/User";
 import { UserContext } from "../context";
 import { createGame, playVersus } from "../firebase";
@@ -313,121 +313,135 @@ function VersusRace({ gameId, game, race }) {
                   : feedback || "Find sets to clear your deck.";
 
   return (
-    <Container maxWidth="md" sx={{ pb: 3 }}>
-      <Stack spacing={2}>
-        <Paper sx={{ p: 2, border: "2px solid", borderColor: "text.primary" }}>
-          <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-            gap={1}
+    <Container maxWidth="lg" sx={{ pb: 3 }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            md: "minmax(0, 1fr) 280px",
+          },
+          alignItems: "start",
+          gap: 2,
+        }}
+      >
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          <Paper
+            sx={{ p: 2, border: "2px solid", borderColor: "text.primary" }}
           >
-            <Box>
-              <Typography variant="h5" fontWeight={700}>
-                Versus
-              </Typography>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                data-testid="versus-status"
-                role="status"
-              >
-                {status}
-              </Typography>
-            </Box>
-            <Typography
-              variant="h4"
-              fontWeight={600}
-              data-testid="versus-timer"
-              sx={{
-                fontFamily: (theme) => theme.custom.typography.mono,
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {now === null && !finished && !ended ? "—" : formatTime(elapsed)}
-            </Typography>
-          </Stack>
-          {error && (
-            <Alert severity="warning" sx={{ mt: 1 }}>
-              {error}
-            </Alert>
-          )}
-        </Paper>
-        <RaceLeaderboard race={race} uid={uid} />
-        {participant && !finished && !forfeited && !ended ? (
-          <>
-            <Box
-              data-testid="versus-board"
-              data-revision={board?.revision}
-              data-ready={ready && !submitting}
-            >
-              <Game
-                deck={started ? cards : EMPTY}
-                boardSize={started ? cards.length : 0}
-                gameMode="versus"
-                selected={selected}
-                onClick={handleCard}
-                onClear={clearSelection}
-                lastSet={EMPTY}
-                answer={null}
-                disabled={!ready || submitting}
-              />
-            </Box>
             <Stack
               direction="row"
               alignItems="center"
               justifyContent="space-between"
+              gap={1}
             >
-              <Typography variant="caption" color="text.secondary">
-                {player.wrongCount}{" "}
-                {player.wrongCount === 1 ? "wrong guess" : "wrong guesses"}
-              </Typography>
-              <Button
-                size="small"
-                color="inherit"
-                disabled={submitting}
-                onClick={() => setConfirmForfeit(true)}
+              <Box>
+                <Typography variant="h5" fontWeight={700}>
+                  Versus
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  data-testid="versus-status"
+                  role="status"
+                >
+                  {status}
+                </Typography>
+              </Box>
+              <Typography
+                variant="h4"
+                fontWeight={600}
+                data-testid="versus-timer"
+                sx={{
+                  fontFamily: (theme) => theme.custom.typography.mono,
+                  fontVariantNumeric: "tabular-nums",
+                }}
               >
-                Forfeit
-              </Button>
+                {now === null && !finished && !ended
+                  ? "—"
+                  : formatTime(elapsed)}
+              </Typography>
             </Stack>
-          </>
-        ) : (
-          <Paper sx={{ p: 3, textAlign: "center" }}>
-            {finished && (
-              <Typography variant="h5">
-                Finished in {formatTime(player.finishedAt - race.startsAt)}
-              </Typography>
-            )}
-            {race.winner && (
-              <Typography sx={{ mt: 1 }}>
-                Winner: <User id={race.winner} />
-              </Typography>
-            )}
-            {ended && !race.winner && (
-              <Typography>No players finished.</Typography>
-            )}
-            {!ended && (
-              <Typography color="text.secondary">
-                Waiting for the remaining racers.
-              </Typography>
-            )}
-            {participant && ended && (
-              <Button
-                sx={{ mt: 2 }}
-                variant="contained"
-                disabled={rematching}
-                onClick={rematch}
-              >
-                {rematching ? "Creating rematch…" : "Play Again"}
-              </Button>
+            {error && (
+              <Alert severity="warning" sx={{ mt: 1 }}>
+                {error}
+              </Alert>
             )}
           </Paper>
-        )}
-        <Paper sx={{ p: 1, height: 220, display: "flex" }}>
-          <Chat title="Game Chat" messageLimit={200} gameId={gameId} />
-        </Paper>
-      </Stack>
+          <RaceLeaderboard race={race} uid={uid} />
+          {participant && !finished && !forfeited && !ended ? (
+            <>
+              <Box
+                data-testid="versus-board"
+                data-revision={board?.revision}
+                data-ready={ready && !submitting}
+              >
+                <Game
+                  deck={started ? cards : EMPTY}
+                  boardSize={started ? cards.length : 0}
+                  gameMode="versus"
+                  selected={selected}
+                  onClick={handleCard}
+                  onClear={clearSelection}
+                  lastSet={EMPTY}
+                  answer={null}
+                  disabled={!ready || submitting}
+                />
+              </Box>
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+              >
+                <Typography variant="caption" color="text.secondary">
+                  {player.wrongCount}{" "}
+                  {player.wrongCount === 1 ? "wrong guess" : "wrong guesses"}
+                </Typography>
+                <Button
+                  size="small"
+                  color="inherit"
+                  disabled={submitting}
+                  onClick={() => setConfirmForfeit(true)}
+                >
+                  Forfeit
+                </Button>
+              </Stack>
+            </>
+          ) : (
+            <Paper sx={{ p: 3, textAlign: "center" }}>
+              {finished && (
+                <Typography variant="h5">
+                  Finished in {formatTime(player.finishedAt - race.startsAt)}
+                </Typography>
+              )}
+              {race.winner && (
+                <Typography sx={{ mt: 1 }}>
+                  Winner: <User id={race.winner} />
+                </Typography>
+              )}
+              {ended && !race.winner && (
+                <Typography>No players finished.</Typography>
+              )}
+              {!ended && (
+                <Typography color="text.secondary">
+                  Waiting for the remaining racers.
+                </Typography>
+              )}
+              {participant && ended && (
+                <Button
+                  sx={{ mt: 2 }}
+                  variant="contained"
+                  disabled={rematching}
+                  onClick={rematch}
+                >
+                  {rematching ? "Creating rematch…" : "Play Again"}
+                </Button>
+              )}
+            </Paper>
+          )}
+        </Stack>
+        <GameChatPanel gameId={gameId} height={{ xs: 240, md: 480 }} />
+      </Box>
       <Dialog open={confirmForfeit} onClose={() => setConfirmForfeit(false)}>
         <DialogTitle>Forfeit this race?</DialogTitle>
         <DialogContent>

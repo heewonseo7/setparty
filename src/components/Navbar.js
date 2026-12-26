@@ -112,14 +112,19 @@ function Navbar({
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 0.75,
-                fontFamily: (theme) => theme.custom.typography.display,
+                fontFamily: (theme) => theme.custom.typography.sans,
                 fontSize: "1.4rem",
-                fontWeight: 700,
-                letterSpacing: "-0.05em",
+                fontWeight: 800,
+                letterSpacing: "-0.055em",
               }}
             >
-              <BrandIcon name="logo" size={36} />
-              setparty
+              <BrandIcon name="logo" size={32} sx={{ width: 54, height: 28 }} />
+              <Box component="span">
+                set
+                <Box component="span" sx={{ color: "secondary.main" }}>
+                  party
+                </Box>
+              </Box>
             </Box>
           </InternalLink>
         </Typography>

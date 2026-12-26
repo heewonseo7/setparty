@@ -133,11 +133,16 @@ function LobbyPage() {
                 sm: "4.6rem",
                 md: "5.6rem",
               },
+              fontFamily: (theme) => theme.custom.typography.sans,
+              fontWeight: 850,
               lineHeight: 0.98,
-              letterSpacing: "-0.075em",
+              letterSpacing: "-0.065em",
             }}
           >
-            setparty
+            set
+            <Box component="span" sx={{ color: "secondary.main" }}>
+              party
+            </Box>
           </Typography>
           <Typography
             sx={{
