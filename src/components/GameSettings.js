@@ -50,13 +50,20 @@ function GameSettings({ game, gameId, userId, onError }) {
         {Object.keys(roomModes).map((mode) => (
           <Tooltip
             key={mode}
+            describeChild
             arrow
             placement="left"
             title={roomModes[mode].description}
           >
             <FormControlLabel
               value={mode}
-              control={<Radio size="small" sx={{ width: 32, height: 32 }} />}
+              control={
+                <Radio
+                  size="small"
+                  inputProps={{ "aria-label": roomModes[mode].name }}
+                  sx={{ width: 32, height: 32 }}
+                />
+              }
               disabled={!editable}
               label={roomModes[mode].name}
               slotProps={{ typography: { variant: "body2" } }}

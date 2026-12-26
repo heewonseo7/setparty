@@ -118,140 +118,160 @@ test(
     );
     const [host, guest, spectator] = pages;
 
-    await host.goto(url);
-    await host.getByRole("button", { name: "New private game" }).click();
-    await host.waitForURL("**/room/*");
-    const gameId = new URL(host.url()).pathname.split("/").at(-1);
-    await host.getByRole("radio", { name: "Party", exact: true }).check();
-    await host.getByRole("radio", { name: "Chill (2× time)" }).check();
-    await until(
-      async () => (await read(`games/${gameId}`))?.partySpeed === "chill",
-      "chill speed",
-    );
-    // Chill gives the test sufficient time for a full page refresh mid-round.
-    const start = host.getByRole("button", { name: "Start game" });
-    assert.equal(await start.isEnabled(), false);
-    await guest.goto(host.url());
-    await spectator.goto(host.url());
-    await until(
-      async () =>
-        Object.keys((await read(`games/${gameId}/users`)) ?? {}).length === 3,
-      "three joined players",
-    );
-    await start.click();
-    await Promise.all(pages.map((page) => page.waitForURL("**/game/*")));
+    try {
+      await host.goto(url);
+      await host.getByRole("button", { name: "New private game" }).click();
+      await host.waitForURL("**/room/*");
+      const gameId = new URL(host.url()).pathname.split("/").at(-1);
+      await host
+        .getByRole("radiogroup", { name: "Game mode" })
+        .locator('input[value="party"]')
+        .check();
+      await host
+        .getByRole("radiogroup", { name: "Party speed" })
+        .locator('input[value="chill"]')
+        .check();
+      await until(
+        async () => (await read(`games/${gameId}`))?.partySpeed === "chill",
+        "chill speed",
+      );
+      // Chill gives the test sufficient time for a full page refresh mid-round.
+      const start = host.getByRole("button", { name: "Start game" });
+      assert.equal(await start.isEnabled(), false);
+      await guest.goto(host.url());
+      await spectator.goto(host.url());
+      await until(
+        async () =>
+          Object.keys((await read(`games/${gameId}/users`)) ?? {}).length === 3,
+        "three joined players",
+      );
+      await start.click();
+      await Promise.all(pages.map((page) => page.waitForURL("**/game/*")));
 
-    const partyPath = `parties/${gameId}`;
-    const room = await read(`games/${gameId}`);
-    const first = await read(partyPath);
-    assert.equal(first.endsAt - first.startsAt, 20000);
-    assert.equal(await read(`gameData/${gameId}`), null);
+      const partyPath = `parties/${gameId}`;
+      const room = await read(`games/${gameId}`);
+      const first = await read(partyPath);
+      assert.equal(first.endsAt - first.startsAt, 20000);
+      assert.equal(await read(`gameData/${gameId}`), null);
 
-    const finding = /Find any set before the timer ends/;
-    const submitted = /Set submitted/;
-    async function liveRound(round) {
-      const party = await until(async () => {
-        const current = await read(partyPath);
-        return current?.round === round && current.phase === "live"
-          ? current
-          : null;
-      }, `live round ${round}`);
-      await Promise.all([host, guest].map((page) => waitStatus(page, finding)));
-      return party;
-    }
-    async function result(round) {
-      return until(
-        async () => {
+      const finding = /Find any set before the timer ends/;
+      const submitted = /Set submitted/;
+      async function liveRound(round) {
+        const party = await until(async () => {
           const current = await read(partyPath);
-          return current?.round === round && current.phase !== "live"
+          return current?.round === round && current.phase === "live"
             ? current
             : null;
-        },
-        `result of round ${round}`,
-        35000,
-      );
-    }
+        }, `live round ${round}`);
+        await Promise.all(
+          [host, guest].map((page) => waitStatus(page, finding)),
+        );
+        return party;
+      }
+      async function result(round) {
+        return until(
+          async () => {
+            const current = await read(partyPath);
+            return current?.round === round && current.phase !== "live"
+              ? current
+              : null;
+          },
+          `result of round ${round}`,
+          35000,
+        );
+      }
 
-    await liveRound(1);
-    await clickCards(host, wrongTriple(first.board));
-    await waitStatus(host, /Wrong guesses: 1/);
-    await host.reload();
-    await waitStatus(host, /Wrong guesses: 1/);
-    const cards = listSets(first.board)[0];
-    await clickCards(host, cards);
-    await waitStatus(host, submitted);
-    await host.reload();
-    await waitStatus(host, submitted);
-    await pressCards(guest, first.board, cards);
-    await waitStatus(guest, submitted);
-    const roundOne = await result(1);
-    assert.equal(roundOne.lastResult.players[room.host].wrongCount, 1);
-    assert.equal(roundOne.players[room.host].lives, 3);
-    assert.deepEqual(
-      Object.values(roundOne.players)
-        .map((p) => p.lives)
-        .sort(),
-      [2, 3, 3],
-    );
-    await spectator
-      .getByRole("heading", { name: /Sets on the board/ })
-      .waitFor();
-
-    for (let round = 2; round <= 3; round++) {
-      const party = await liveRound(round);
-      const cards = listSets(party.board)[0];
-      await Promise.all([clickCards(host, cards), clickCards(guest, cards)]);
-      const resolved = await result(round);
-      assert.deepEqual(
-        Object.values(resolved.players)
-          .map((p) => p.lives)
-          .sort(),
-        [3 - round, 3, 3],
-      );
-    }
-
-    for (let round = 4; round <= 6; round++) {
-      const party = await liveRound(round);
-      await waitStatus(spectator, /Eliminated/);
-      await host.getByRole("heading", { name: /Final two/ }).waitFor();
-      const cards = listSets(party.board)[0];
+      await liveRound(1);
+      await clickCards(host, wrongTriple(first.board));
+      await waitStatus(host, /Wrong guesses: 1/);
+      await host.reload();
+      await waitStatus(host, /Wrong guesses: 1/);
+      const cards = listSets(first.board)[0];
       await clickCards(host, cards);
       await waitStatus(host, submitted);
-      await sleep(250);
-      await clickCards(guest, cards);
-      const resolved = await result(round);
-      assert.equal(resolved.players[room.host].lives, 3);
+      await host.reload();
+      await waitStatus(host, submitted);
+      await pressCards(guest, first.board, cards);
+      await waitStatus(guest, submitted);
+      const roundOne = await result(1);
+      assert.equal(roundOne.lastResult.players[room.host].wrongCount, 1);
+      assert.equal(roundOne.players[room.host].lives, 3);
       assert.deepEqual(
-        Object.values(resolved.players)
+        Object.values(roundOne.players)
           .map((p) => p.lives)
           .sort(),
-        [0, 6 - round, 3],
+        [2, 3, 3],
       );
+      await spectator
+        .getByRole("heading", { name: /Sets on the board/ })
+        .waitFor();
+
+      for (let round = 2; round <= 3; round++) {
+        const party = await liveRound(round);
+        const cards = listSets(party.board)[0];
+        await Promise.all([clickCards(host, cards), clickCards(guest, cards)]);
+        const resolved = await result(round);
+        assert.deepEqual(
+          Object.values(resolved.players)
+            .map((p) => p.lives)
+            .sort(),
+          [3 - round, 3, 3],
+        );
+      }
+
+      for (let round = 4; round <= 6; round++) {
+        const party = await liveRound(round);
+        await waitStatus(spectator, /Eliminated/);
+        await host.getByRole("heading", { name: /Final two/ }).waitFor();
+        const cards = listSets(party.board)[0];
+        await clickCards(host, cards);
+        await waitStatus(host, submitted);
+        await sleep(250);
+        await clickCards(guest, cards);
+        const resolved = await result(round);
+        assert.equal(resolved.players[room.host].lives, 3);
+        assert.deepEqual(
+          Object.values(resolved.players)
+            .map((p) => p.lives)
+            .sort(),
+          [0, 6 - round, 3],
+        );
+      }
+
+      await waitStatus(host, "You won!");
+      await waitStatus(guest, "Game over");
+      const finished = await read(partyPath);
+      assert.equal(finished.winner, room.host);
+      await until(
+        async () => (await read(`games/${gameId}`)).status === "done",
+        "completed room",
+      );
+
+      await Promise.all(
+        pages.map((page) =>
+          page.getByRole("button", { name: "Play Again" }).click(),
+        ),
+      );
+      await Promise.all(
+        pages.map((page) => page.waitForURL(`**/room/${gameId}-1`)),
+      );
+      const rematch = await until(async () => {
+        const game = await read(`games/${gameId}-1`);
+        return Object.keys(game?.users ?? {}).length === 3 ? game : null;
+      }, "all players in rematch");
+      assert.equal(rematch.mode, "party");
+      assert.equal(rematch.partySpeed, "chill");
+      assert.equal(rematch.status, "waiting");
+    } catch (error) {
+      for (const [index, page] of pages.entries()) {
+        t.diagnostic(
+          `Player ${index + 1} (${page.url()}): ${await page
+            .locator("body")
+            .innerText()
+            .catch(() => "No page")}`,
+        );
+      }
+      throw error;
     }
-
-    await waitStatus(host, "You won!");
-    await waitStatus(guest, "Game over");
-    const finished = await read(partyPath);
-    assert.equal(finished.winner, room.host);
-    await until(
-      async () => (await read(`games/${gameId}`)).status === "done",
-      "completed room",
-    );
-
-    await Promise.all(
-      pages.map((page) =>
-        page.getByRole("button", { name: "Play Again" }).click(),
-      ),
-    );
-    await Promise.all(
-      pages.map((page) => page.waitForURL(`**/room/${gameId}-1`)),
-    );
-    const rematch = await until(async () => {
-      const game = await read(`games/${gameId}-1`);
-      return Object.keys(game?.users ?? {}).length === 3 ? game : null;
-    }, "all players in rematch");
-    assert.equal(rematch.mode, "party");
-    assert.equal(rematch.partySpeed, "chill");
-    assert.equal(rematch.status, "waiting");
   },
 );

@@ -118,5 +118,6 @@ jobs:
 
       - run: node node_modules/playwright/cli.js install --with-deps chromium
 
-      - run: firebase emulators:exec --only auth,database,functions --project
+      - run:
+          firebase emulators:exec --only auth,database,functions --project
           demo-setparty "node --test --test-force-exit tests/party.browser.mjs"
