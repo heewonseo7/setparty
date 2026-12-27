@@ -1,4 +1,4 @@
-import type * as admin from "firebase-admin";
+import type { DataSnapshot } from "firebase-admin/database";
 
 interface GameEvent {
   time: number;
@@ -167,10 +167,7 @@ function replayEventUltra(deck: Set<string>, event: GameEvent) {
  * Compute remaining cards (arbitrary order) left in the deck after some
  * events, as well as the time of the final valid event.
  */
-export function replayEvents(
-  gameData: admin.database.DataSnapshot,
-  gameMode: GameMode,
-) {
+export function replayEvents(gameData: DataSnapshot, gameMode: GameMode) {
   const events: GameEvent[] = [];
   gameData.child("events").forEach((e) => {
     events.push(e.val());
