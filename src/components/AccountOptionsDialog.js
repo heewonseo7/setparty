@@ -11,6 +11,7 @@ import { useContext, useState } from "react";
 
 import { UserContext } from "../context";
 import firebase, { authProvider } from "../firebase";
+import { authUserSnapshot } from "../profile";
 
 function AccountOptionsDialog({ open, onClose }) {
   const user = useContext(UserContext);
@@ -23,7 +24,7 @@ function AccountOptionsDialog({ open, onClose }) {
       .then((credential) => {
         // This is necessary because `linkWithPopup` does not automatically
         // trigger an auth state change on success.
-        return user.setAuthUser({ ...credential.user });
+        return user.setAuthUser(authUserSnapshot(credential.user));
       })
       .catch((error) => {
         switch (error.code) {

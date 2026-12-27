@@ -19,14 +19,18 @@ function ConnectionsTracker() {
     const connectedRef = firebase.database().ref(".info/connected");
 
     function onConnectedUpdate(snap) {
-      if (snap.val() === true) {
+      if (snap.val() === true && firebase.auth().currentUser?.uid === user.id) {
         const con = connectionsRef.push();
-        con.onDisconnect().remove();
+        const report = (error) =>
+          console.warn("Unable to register presence", error);
+        con.onDisconnect().remove().catch(report);
         setConnectionRef(con);
-
         lastOnlineRef
           .onDisconnect()
-          .set(firebase.database.ServerValue.TIMESTAMP);
+          .set(firebase.database.ServerValue.TIMESTAMP)
+          .catch(report);
+      } else {
+        setConnectionRef(null);
       }
     }
 
@@ -39,15 +43,13 @@ function ConnectionsTracker() {
   useEffect(() => {
     const con = connectionRef;
     if (con) {
-      const update = (snap) => {
-        if (snap.val() !== location.pathname) {
-          con.set(location.pathname);
-        }
-      };
-      con.on("value", update);
-      return () => con.off("value", update);
+      // A rejected speculative write must not trigger another write.
+      if (firebase.auth().currentUser?.uid === user.id)
+        con.set(location.pathname).catch((error) => {
+          console.warn("Unable to update presence", error);
+        });
     }
-  }, [location, connectionRef]);
+  }, [location.pathname, connectionRef, user.id]);
 
   return null;
 }

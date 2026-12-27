@@ -1,3 +1,6 @@
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import Container from "@mui/material/Container";
 import CssBaseline from "@mui/material/CssBaseline";
 import { StyledEngineProvider, ThemeProvider } from "@mui/material/styles";
 import { useEffect, useState } from "react";
@@ -18,6 +21,7 @@ import LobbyPage from "./pages/LobbyPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProfilePage from "./pages/ProfilePage";
 import RoomPage from "./pages/RoomPage";
+import { authUserSnapshot, ensureProfile } from "./profile";
 import "./styles.css";
 import { darkTheme, lightTheme } from "./themes";
 import { generateColor, generateName } from "./util";
@@ -25,6 +29,7 @@ import { generateColor, generateName } from "./util";
 function App() {
   const [authUser, setAuthUser] = useState(null);
   const [user, setUser] = useState(null);
+  const [profileError, setProfileError] = useState(null);
   const [themeType, setThemeType] = useStorage("theme", "light");
   const [customLightTheme, setCustomLightTheme] = useState(lightTheme);
   const [customDarkTheme, setCustomDarkTheme] = useState(darkTheme);
@@ -55,7 +60,7 @@ function App() {
     return firebase.auth().onAuthStateChanged((user) => {
       if (user) {
         // User is signed in.
-        setAuthUser({ ...user._delegate });
+        setAuthUser(authUserSnapshot(user));
       } else {
         // User is signed out.
         setAuthUser(null);
@@ -70,28 +75,49 @@ function App() {
   }, []);
 
   useEffect(() => {
+    setProfileError(null);
     if (!authUser) {
       setUser(null);
       return;
     }
+    let cancelled = false;
     const userRef = firebase.database().ref(`/users/${authUser.uid}`);
-    function update(snapshot) {
-      if (snapshot.child("name").exists()) {
-        setUser({
-          ...snapshot.val(),
-          id: authUser.uid,
-          authUser,
-          setAuthUser,
-        });
-      } else {
-        userRef.update({
-          color: generateColor(),
-          name: generateName(),
-        });
-      }
+    const current = () =>
+      !cancelled && firebase.auth().currentUser?.uid === authUser.uid;
+    function fail(reason) {
+      if (!current()) return;
+      console.error("Unable to initialize profile", reason);
+      setProfileError(authUser.uid);
     }
-    userRef.on("value", update);
+    function update(snapshot) {
+      if (!current()) return;
+      if (
+        !snapshot.child("name").exists() ||
+        !snapshot.child("color").exists()
+      ) {
+        fail(new Error("Profile missing"));
+        return;
+      }
+      setProfileError(null);
+      setUser({
+        ...snapshot.val(),
+        id: authUser.uid,
+        authUser,
+        setAuthUser,
+      });
+    }
+    ensureProfile(userRef, () => ({
+      color: generateColor(),
+      name: generateName(),
+    }))
+      .then((snapshot) => {
+        if (!current()) return;
+        update(snapshot);
+        userRef.on("value", update, fail);
+      })
+      .catch(fail);
     return () => {
+      cancelled = true;
       userRef.off("value", update);
     };
   }, [authUser]);
@@ -133,7 +159,23 @@ function App() {
       >
         <BrowserRouter>
           <CssBaseline />
-          {!user ? (
+          {profileError && profileError === authUser?.uid ? (
+            <Container maxWidth="sm" sx={{ pt: 4 }}>
+              <Alert
+                severity="error"
+                action={
+                  <Button
+                    color="inherit"
+                    onClick={() => window.location.reload()}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                Your profile could not be loaded. Please try again.
+              </Alert>
+            </Container>
+          ) : !user || user.id !== authUser?.uid ? (
             <LoadingPage />
           ) : user.banned && Date.now() < user.banned ? (
             <BannedPage time={user.banned} />
@@ -151,7 +193,7 @@ function App() {
                   toggleCardOrientation,
                 }}
               >
-                <ConnectionsTracker />
+                <ConnectionsTracker key={user.id} />
                 <Navbar
                   themeType={themeType}
                   handleChangeTheme={handleChangeTheme}
