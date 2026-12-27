@@ -7,6 +7,11 @@
       "database": {
         "primary": ["demo-setparty"]
       }
+    },
+    "setparty": {
+      "database": {
+        "primary": ["setparty-default-rtdb"]
+      }
     }
   }
 }
