@@ -9,7 +9,15 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Navigate } from "react-router-dom";
 
 import Game from "../components/Game";
@@ -53,7 +61,7 @@ function Players({ party, uid }) {
   );
 
   return (
-    <Paper sx={{ p: 2 }}>
+    <Paper sx={{ p: 2 }} data-testid="party-players">
       <Typography variant="h6" gutterBottom>
         Players
       </Typography>
@@ -98,7 +106,7 @@ function Players({ party, uid }) {
 function RoundReveal({ party }) {
   const sets = party.lastResult?.sets ?? [];
   return (
-    <Paper sx={{ p: 2 }}>
+    <Paper sx={{ p: 2 }} data-testid="party-reveal">
       <Typography variant="h6" gutterBottom>
         Sets on the board ({sets.length})
       </Typography>
@@ -125,6 +133,7 @@ function RoundReveal({ party }) {
 
 function PartyRound({ gameId, game, party }) {
   const user = useContext(UserContext);
+  const desktop = useMediaQuery((theme) => theme.breakpoints.up("md"));
   const player = party.players[user.id];
   const participant = !!player;
   const { now, offset } = useServerClock();
@@ -146,6 +155,12 @@ function PartyRound({ gameId, game, party }) {
   const [rematching, setRematching] = useState(false);
   const rematchPending = useRef(false);
   const [redirect, setRedirect] = useState(null);
+
+  // A new round should bring the player back to the board, including on
+  // phones where they may have scrolled down to chat during the reveal.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const ready = participant && !loadingAttempts;
   const earlyReady = ready && progress.found && !submitting;
@@ -298,81 +313,131 @@ function PartyRound({ gameId, game, party }) {
       : "Find any set before the timer ends.";
   }
 
+  const maxBoardHeight = desktop
+    ? "calc(100dvh - 96px)"
+    : "calc(100dvh - 240px)";
+  const urgent = remaining !== null && remaining <= 3000;
+
   return (
-    <Container sx={{ pb: 3, maxWidth: "lg" }}>
+    <Container maxWidth="lg" sx={{ pt: 1, pb: 2 }}>
       <Box
         sx={{
           display: "grid",
-          gap: 2,
-          gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 280px" },
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            md: "minmax(0, 1fr) 320px",
+          },
+          alignItems: "start",
+          gap: { xs: 1.5, md: 2 },
         }}
       >
-        <Stack spacing={2} sx={{ minWidth: 0 }}>
-          <Paper sx={{ p: 2 }}>
+        <Box
+          data-testid="party-board"
+          sx={{ minWidth: 0, order: { xs: 1, md: 0 } }}
+        >
+          <Game
+            deck={started ? party.board : EMPTY}
+            boardSize={PARTY_CONFIG.boardSize}
+            selected={live ? selected : EMPTY}
+            onClick={handleCard}
+            onClear={clearSelection}
+            gameMode="party"
+            maxBoardHeight={maxBoardHeight}
+            answer={null}
+            lastSet={EMPTY}
+            disabled={!interactive}
+          />
+        </Box>
+
+        <Box
+          component="aside"
+          aria-label="Round information"
+          data-testid="party-sidebar"
+          sx={{
+            display: { xs: "contents", md: "flex" },
+            flexDirection: "column",
+            gap: { xs: 1.5, md: 2 },
+            minWidth: 0,
+            order: 1,
+            maxHeight: { md: maxBoardHeight },
+            overflowY: { md: "auto" },
+            "& > *": { flexShrink: 0 },
+          }}
+        >
+          <Paper
+            sx={{
+              p: { xs: 1.5, md: 2 },
+              order: 0,
+              position: { md: "sticky" },
+              top: { md: 0 },
+              zIndex: 2,
+            }}
+          >
             <Stack
               direction="row"
+              alignItems="baseline"
               justifyContent="space-between"
-              alignItems="center"
+              gap={1}
             >
-              <Box>
-                <Typography variant="h5" fontWeight={700}>
-                  Round {party.round}
-                  {livingCount === 2 && live ? " · Final two" : ""}
+              <Typography variant="h6">
+                Round {party.round}
+                {livingCount === 2 && live ? " · Final two" : ""}
+              </Typography>
+              {live && (
+                <Typography
+                  variant="h4"
+                  fontWeight={600}
+                  color={urgent ? "error.main" : "text.primary"}
+                  data-testid="party-timer"
+                  sx={{
+                    flexShrink: 0,
+                    fontFamily: (theme) => theme.custom.typography.mono,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {remaining === null
+                    ? "—"
+                    : `${(remaining / 1000).toFixed(1)}s`}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {party.speed === "chill" ? "Chill speed" : "Normal speed"}
-                </Typography>
-              </Box>
+              )}
+            </Stack>
+            <Stack
+              direction="row"
+              alignItems="center"
+              justifyContent="space-between"
+              sx={{ mt: 0.5 }}
+            >
+              <Typography variant="caption" color="text.secondary">
+                {party.speed === "chill" ? "Chill speed" : "Normal speed"}
+              </Typography>
               {participant && <Lives lives={player.lives} />}
             </Stack>
             {live && (
-              <>
-                <Typography
-                  variant="h3"
-                  align="center"
-                  sx={{
-                    fontFamily: (theme) => theme.custom.typography.mono,
-                    fontVariantNumeric: "tabular-nums",
-                    mt: 1,
-                  }}
-                  data-testid="party-timer"
-                >
-                  {remaining === null ? "—" : (remaining / 1000).toFixed(1)}
-                </Typography>
-                <LinearProgress
-                  variant="determinate"
-                  value={fraction}
-                  sx={{
-                    my: 1,
-                    height: 12,
-                    border: "1px solid",
-                    borderColor: "text.primary",
-                    borderRadius: 0,
-                  }}
-                  color={
-                    remaining !== null && remaining <= 3000
-                      ? "error"
-                      : "secondary"
-                  }
-                />
-              </>
+              <LinearProgress
+                variant="determinate"
+                value={fraction}
+                aria-label="Round time remaining"
+                color={urgent ? "error" : "secondary"}
+                sx={{ my: 1, height: 6, borderRadius: 0 }}
+              />
             )}
             <Typography
               data-testid="party-status"
               role="status"
-              align="center"
-              variant="body1"
-              sx={{ minHeight: 24 }}
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 0.5 }}
             >
               {status}
             </Typography>
             {ended && (
-              <Stack alignItems="center" spacing={1.5} sx={{ mt: 1 }}>
+              <Stack spacing={1.5} sx={{ mt: 1 }}>
                 <Typography>
                   Winner: <User id={party.winner} />
                 </Typography>
                 {participant && (
                   <Button
+                    fullWidth
                     variant="contained"
                     disabled={rematching}
                     onClick={rematch}
@@ -391,36 +456,30 @@ function PartyRound({ gameId, game, party }) {
               <Typography
                 variant="caption"
                 display="block"
-                align="center"
                 color="text.secondary"
+                sx={{ mt: 0.5 }}
               >
                 Only the faster correct answer is safe; a tie within{" "}
                 {PARTY_CONFIG.tieWindowMs} ms protects both.
               </Typography>
             )}
           </Paper>
-
-          <Box data-testid="party-board">
-            <Game
-              deck={started ? party.board : EMPTY}
-              boardSize={PARTY_CONFIG.boardSize}
-              selected={live ? selected : EMPTY}
-              onClick={handleCard}
-              onClear={clearSelection}
-              gameMode="party"
-              answer={null}
-              lastSet={EMPTY}
-              disabled={!interactive}
+          {!live && (
+            <Box sx={{ order: 2, minWidth: 0 }}>
+              <RoundReveal party={party} />
+            </Box>
+          )}
+          <Box sx={{ order: 3, minWidth: 0 }}>
+            <Players party={party} uid={user.id} />
+          </Box>
+          <Box sx={{ order: 4, minWidth: 0 }}>
+            <GameChatPanel
+              gameId={gameId}
+              playing={!ended && !!player?.lives}
+              height={{ xs: 240, md: 280, lg: 320 }}
             />
           </Box>
-
-          {!live && <RoundReveal party={party} />}
-        </Stack>
-
-        <Stack spacing={2}>
-          <Players party={party} uid={user.id} />
-          <GameChatPanel gameId={gameId} height={{ xs: 240, md: 320 }} />
-        </Stack>
+        </Box>
       </Box>
     </Container>
   );

@@ -62,6 +62,34 @@ function waitStatus(page, pattern) {
     .waitFor();
 }
 
+async function wholeBoardVisible(page, cards) {
+  await page.waitForFunction((ids) => {
+    const board = document.querySelector('[data-testid="party-board"]');
+    if (!board) return false;
+    const bounds = board.firstElementChild.getBoundingClientRect();
+    return (
+      bounds.top >= 0 &&
+      bounds.bottom <= window.innerHeight + 1 &&
+      bounds.left >= 0 &&
+      bounds.right <= window.innerWidth + 1 &&
+      ids.every((id) => {
+        const card = board.querySelector(`[data-card="${id}"]`);
+        if (!card || getComputedStyle(card).visibility !== "visible")
+          return false;
+        const rect = card.getBoundingClientRect();
+        return (
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.left >= bounds.left - 1 &&
+          rect.right <= bounds.right + 1 &&
+          rect.top >= bounds.top - 1 &&
+          rect.bottom <= bounds.bottom + 1
+        );
+      })
+    );
+  }, cards);
+}
+
 test(
   "three browser sessions finish a party, recover after reload, and rematch",
   { timeout: 180000 },
@@ -149,6 +177,11 @@ test(
       );
       await start.click();
       await Promise.all(pages.map((page) => page.waitForURL("**/game/*")));
+      await Promise.all([
+        host.setViewportSize({ width: 1280, height: 720 }),
+        guest.setViewportSize({ width: 390, height: 844 }),
+        spectator.setViewportSize({ width: 1280, height: 720 }),
+      ]);
       await host.getByTestId("party-board").waitFor();
       const chat = await host.getByTestId("game-chat-panel").boundingBox();
       const board = await host.getByTestId("party-board").boundingBox();
@@ -175,6 +208,9 @@ test(
         await Promise.all(
           [host, guest].map((page) => waitStatus(page, finding)),
         );
+        await Promise.all(
+          [host, guest].map((page) => wholeBoardVisible(page, party.board)),
+        );
         return party;
       }
       async function result(round) {
@@ -191,6 +227,40 @@ test(
       }
 
       await liveRound(1);
+      const desktopBoard = await host.getByTestId("party-board").boundingBox();
+      const desktopTimer = await host.getByTestId("party-timer").boundingBox();
+      const desktopPlayers = await host
+        .getByTestId("party-players")
+        .boundingBox();
+      assert.ok(
+        [desktopTimer, desktopPlayers].every(
+          (box) => box.x >= desktopBoard.x + desktopBoard.width,
+        ),
+        "party timer and lives are to the right of the full board",
+      );
+      assert.equal(
+        await host.evaluate(
+          () => document.documentElement.scrollHeight <= window.innerHeight + 1,
+        ),
+        true,
+        "party does not require page scrolling on a short laptop screen",
+      );
+      const mobileTimer = await guest.getByTestId("party-timer").boundingBox();
+      const mobileBoard = await guest.getByTestId("party-board").boundingBox();
+      const mobilePlayers = await guest
+        .getByTestId("party-players")
+        .boundingBox();
+      assert.ok(
+        mobileTimer.y < mobileBoard.y &&
+          mobileBoard.y + mobileBoard.height <= mobilePlayers.y,
+        "mobile timer is above the full board and players are below",
+      );
+      for (const page of pages) {
+        const toggle = page
+          .getByTestId("game-chat-panel")
+          .getByRole("button", { name: "Game chat" });
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      }
       await clickCards(host, wrongTriple(first.board));
       await waitStatus(host, /Wrong guesses: 1/);
       await host.reload();
@@ -214,6 +284,14 @@ test(
       await spectator
         .getByRole("heading", { name: /Sets on the board/ })
         .waitFor();
+      const reveal = await spectator.getByTestId("party-reveal").boundingBox();
+      const revealBoard = await spectator
+        .getByTestId("party-board")
+        .boundingBox();
+      assert.ok(
+        reveal.x >= revealBoard.x + revealBoard.width,
+        "revealed sets stay in the sidebar rather than pushing the board down",
+      );
 
       for (let round = 2; round <= 3; round++) {
         const party = await liveRound(round);
@@ -231,6 +309,9 @@ test(
       for (let round = 4; round <= 6; round++) {
         const party = await liveRound(round);
         await waitStatus(spectator, /Eliminated/);
+        await spectator
+          .getByRole("textbox", { name: "Chat message" })
+          .waitFor();
         await host.getByRole("heading", { name: /Final two/ }).waitFor();
         const cards = listSets(party.board)[0];
         await clickCards(host, cards);
