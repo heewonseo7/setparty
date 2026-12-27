@@ -4,7 +4,7 @@ A multiplayer puzzle party game.
 
 ## Development
 
-Use Node.js 20, npm 10, the Firebase CLI, and JDK 25 or newer for the Firebase
+Use Node.js 22, npm 10, the Firebase CLI, and JDK 25 or newer for the Firebase
 emulators.
 
 ```sh
