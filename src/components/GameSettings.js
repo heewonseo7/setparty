@@ -10,6 +10,15 @@ import { PARTY_CONFIG } from "../party";
 import { hasHint, roomModes } from "../util";
 import ModePicker from "./ModePicker";
 
+const modeOrder = [
+  "normal",
+  "versus",
+  "party",
+  "setjr",
+  "setchain",
+  "ultraset",
+];
+
 const hintTip =
   "Practice mode where you can get hints to help you find Sets. " +
   "Only available in private games with a single player, and not counted in total stats.";
@@ -35,15 +44,19 @@ function GameSettings({ game, gameId, userId, onError }) {
     <div>
       <ModePicker
         label="Game mode"
-        options={Object.entries(roomModes).map(([value, mode]) => ({
+        options={modeOrder.map((value) => ({
           value,
-          label: value === "normal" ? "Classic" : mode.name,
+          label: value === "normal" ? "Classic" : roomModes[value].name,
         }))}
         value={gameMode}
         disabled={!editable}
         onChange={(value) => updateSetting("mode", value)}
       />
-      <Typography variant="body2" sx={{ mt: 1.75, mb: 1 }}>
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ mt: 2, mb: 1.5 }}
+      >
         {roomModes[gameMode]?.description}
       </Typography>
 
@@ -85,7 +98,7 @@ function GameSettings({ game, gameId, userId, onError }) {
                 onChange={() => updateSetting("enableHint", !game.enableHint)}
               />
             }
-            label="Enable Hints"
+            label="Enable hints"
             disabled={
               !editable ||
               Object.keys(game.users || {}).length > 1 ||

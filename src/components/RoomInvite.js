@@ -1,3 +1,5 @@
+import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
+import LinkOutlinedIcon from "@mui/icons-material/LinkOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -37,14 +39,7 @@ function RoomInvite({ code, expiresAt, link }) {
               alignItems: "flex-start",
             }}
           >
-            <Typography
-              variant="caption"
-              sx={{
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-              }}
-            >
+            <Typography variant="body2" color="text.secondary" fontWeight={600}>
               Room code
             </Typography>
             <Typography
@@ -52,13 +47,10 @@ function RoomInvite({ code, expiresAt, link }) {
               data-testid="room-code"
               sx={(theme) => ({
                 fontFamily: theme.custom.typography.mono,
-                letterSpacing: "0.15em",
-                fontWeight: 800,
-                border: "1.4px solid",
-                borderColor: theme.custom.controls.border,
-                bgcolor: theme.custom.controls.background,
-                borderRadius: "4px",
-                p: 1,
+                fontSize: { xs: "2rem", sm: "2.5rem" },
+                letterSpacing: "0.12em",
+                lineHeight: 1.15,
+                fontWeight: 700,
                 display: "inline-block",
                 mt: 0.5,
                 userSelect: "all",
@@ -68,10 +60,17 @@ function RoomInvite({ code, expiresAt, link }) {
             </Typography>
           </Box>
           <Stack direction="row" flexWrap="wrap" gap={1}>
-            <Button variant="outlined" onClick={() => copy(code, "code")}>
+            <Button
+              variant="outlined"
+              startIcon={<ContentCopyOutlinedIcon />}
+              onClick={() => copy(code, "code")}
+            >
               {copied === "code" ? "Code copied" : "Copy code"}
             </Button>
-            <Button onClick={() => copy(link, "link")}>
+            <Button
+              startIcon={<LinkOutlinedIcon />}
+              onClick={() => copy(link, "link")}
+            >
               {copied === "link" ? "Link copied" : "Copy invite link"}
             </Button>
           </Stack>
@@ -83,7 +82,12 @@ function RoomInvite({ code, expiresAt, link }) {
               ? "Room code expired. Share the invite link instead."
               : "Share the invite link to join this room."}
           </Typography>
-          <Button onClick={() => copy(link, "link")}>
+          <Button
+            variant="outlined"
+            startIcon={<LinkOutlinedIcon />}
+            onClick={() => copy(link, "link")}
+            sx={{ justifySelf: "start" }}
+          >
             {copied === "link" ? "Link copied" : "Copy invite link"}
           </Button>
         </>

@@ -107,6 +107,17 @@ function makeTheme(mode) {
       error: { main: dark ? "#ff9292" : "#bd2525" },
     },
     components: {
+      MuiButtonBase: {
+        defaultProps: { disableRipple: true },
+        styleOverrides: {
+          root: {
+            "&.Mui-focusVisible": {
+              outline: `2px solid ${secondary}`,
+              outlineOffset: 3,
+            },
+          },
+        },
+      },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {

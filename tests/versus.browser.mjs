@@ -231,6 +231,11 @@ test(
         exact: true,
       });
       await settings.click();
+      assert.equal(
+        await settings.locator(".MuiTouchRipple-root").count(),
+        0,
+        "button clicks do not create a ripple",
+      );
       await host
         .getByRole("menuitem", { name: "Public games", exact: true })
         .click();
@@ -273,6 +278,17 @@ test(
       await host.getByRole("button", { name: "Create room" }).click();
       await host.waitForURL("**/room/*");
       const gameId = new URL(host.url()).pathname.split("/").at(-1);
+      await host.getByRole("heading", { name: "Waiting room" }).waitFor();
+      await host
+        .getByRole("heading", { name: "Players", exact: true })
+        .waitFor();
+      const roomModes = host.getByRole("radiogroup", { name: "Game mode" });
+      assert.deepEqual(
+        await roomModes
+          .locator("input")
+          .evaluateAll((inputs) => inputs.map((input) => input.value)),
+        ["normal", "versus", "party", "setjr", "setchain", "ultraset"],
+      );
       await host
         .getByRole("radiogroup", { name: "Game mode" })
         .locator('input[value="versus"]')
@@ -321,6 +337,20 @@ test(
       await guest.getByRole("button", { name: "Join", exact: true }).click();
       await guest.waitForURL("**/room/*");
       await guest.getByRole("heading", { name: "Waiting room" }).waitFor();
+      const mobilePlayers = await guest
+        .getByRole("heading", { name: "Players", exact: true })
+        .boundingBox();
+      const mobileSettings = await guest
+        .getByRole("heading", { name: "Game mode", exact: true })
+        .boundingBox();
+      const mobileWaitingChat = await guest
+        .getByTestId("game-chat-panel")
+        .boundingBox();
+      assert.ok(
+        mobilePlayers.y < mobileSettings.y &&
+          mobileSettings.y < mobileWaitingChat.y,
+        "mobile lobby keeps players above settings and chat below",
+      );
       assert.equal(
         await guest
           .locator("body")

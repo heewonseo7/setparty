@@ -1,4 +1,5 @@
 import MoreVertIcon from "@mui/icons-material/MoreVert";
+import Button from "@mui/material/Button";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Tooltip from "@mui/material/Tooltip";
@@ -63,6 +64,7 @@ function Chat({
   history,
   gameMode,
   startedAt,
+  waitingRoom = false,
 }) {
   const user = useContext(UserContext);
   const classes = useStyles();
@@ -174,6 +176,18 @@ function Chat({
         {title} {chatHidden === "yes" && "(Hidden)"}
       </Subheading>
       <Scrollbox className={classes.chat} ref={chatEl}>
+        {waitingRoom &&
+          chatHidden !== "yes" &&
+          Object.keys(items).length === 0 && (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              align="center"
+              sx={{ mt: 3 }}
+            >
+              No messages yet.
+            </Typography>
+          )}
         {Object.entries(items)
           .sort(([, a], [, b]) => a.time - b.time)
           .map(([key, item]) =>
@@ -231,7 +245,14 @@ function Chat({
             ),
           )}
       </Scrollbox>
-      <form onSubmit={handleSubmit}>
+      <form
+        onSubmit={handleSubmit}
+        style={
+          waitingRoom
+            ? { display: "flex", gap: 8, alignItems: "stretch" }
+            : undefined
+        }
+      >
         <Tooltip
           arrow
           title={
@@ -244,10 +265,22 @@ function Chat({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type a message..."
+            aria-label="Chat message"
+            style={waitingRoom ? { minWidth: 0, flex: 1 } : undefined}
             maxLength={250}
             disabled={chatDisabled}
           />
         </Tooltip>
+        {waitingRoom && (
+          <Button
+            type="submit"
+            variant="outlined"
+            size="small"
+            disabled={chatDisabled || !input.trim()}
+          >
+            Send
+          </Button>
+        )}
       </form>
     </section>
   );
