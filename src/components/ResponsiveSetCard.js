@@ -17,7 +17,9 @@ const useStyles = makeStyles((theme) => ({
     justifyContent: "center",
     flexShrink: 0,
     backgroundColor: theme.custom.setCard.background,
-    transition: "box-shadow 0.15s",
+    "@media (prefers-reduced-motion: reduce)": {
+      transition: "none !important",
+    },
   },
   clickable: {
     cursor: "pointer",
@@ -102,7 +104,9 @@ function ResponsiveSetCard(props) {
         margin: margin,
         borderRadius: margin,
         background,
-        transition: props.immediate ? "none" : "width 0.5s, height 0.5s",
+        transition: props.immediate
+          ? "box-shadow 0.15s"
+          : "width 0.5s, height 0.5s, box-shadow 0.15s",
       }}
       onClick={onClick}
       data-card={value}

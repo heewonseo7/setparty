@@ -6,7 +6,12 @@ import {
   applyVersusAction,
   createVersusState,
 } from "../functions/src/versus";
-import { canPlayVersus, progressPercent, raceStandings } from "../src/versus";
+import {
+  canPlayVersus,
+  isSubmissionPending,
+  progressPercent,
+  raceStandings,
+} from "../src/versus";
 
 const deck = ["0000", "0001", "0002", "1110", "1111", "1112"];
 const first = ["0000", "0001", "0002"] as [string, string, string];
@@ -193,5 +198,14 @@ describe("versus race", () => {
     expect(
       canPlayVersus(next.race, next.race.players.a, next.boards.a, 1001),
     ).toBe(true);
+  });
+});
+
+describe("submission acknowledgement", () => {
+  it("locks until both the private board and the player revision agree", () => {
+    expect(isSubmissionPending(4, true, 4)).toBe(true);
+    expect(isSubmissionPending(4, false, 5)).toBe(true);
+    expect(isSubmissionPending(4, true, 5)).toBe(false);
+    expect(isSubmissionPending(null, true, 5)).toBe(false);
   });
 });

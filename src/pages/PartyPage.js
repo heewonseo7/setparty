@@ -11,6 +11,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -55,7 +56,7 @@ function Lives({ lives }) {
   );
 }
 
-function Players({ party, uid }) {
+const Players = memo(function Players({ party, uid }) {
   const players = Object.entries(party.players).sort(
     ([a, first], [b, second]) =>
       second.lives - first.lives || (a === uid ? -1 : b === uid ? 1 : 0),
@@ -102,9 +103,9 @@ function Players({ party, uid }) {
       </Stack>
     </Paper>
   );
-}
+});
 
-function RoundReveal({ party }) {
+const RoundReveal = memo(function RoundReveal({ party }) {
   const sets = party.lastResult?.sets ?? [];
   return (
     <Paper sx={{ p: 2 }} data-testid="party-reveal">
@@ -130,15 +131,15 @@ function RoundReveal({ party }) {
       </Stack>
     </Paper>
   );
-}
+});
 
-function PartyRound({ gameId, game, party }) {
+function PartyRound({ gameId, game, party, clock }) {
   const user = useContext(UserContext);
   const { playGuessSound } = useContext(SettingsContext);
   const desktop = useMediaQuery((theme) => theme.breakpoints.up("md"));
   const player = party.players[user.id];
   const participant = !!player;
-  const { now, offset } = useServerClock();
+  const { now, offset } = clock;
   const live = party.phase === "live";
   const ended = party.phase === "done";
   const [attempts, loadingAttempts] = useFirebaseRef(
@@ -341,7 +342,8 @@ function PartyRound({ gameId, game, party }) {
           sx={{ minWidth: 0, order: { xs: 1, md: 0 } }}
         >
           <Game
-            deck={started ? party.board : EMPTY}
+            deck={party.board}
+            boardHidden={!started}
             boardSize={PARTY_CONFIG.boardSize}
             selected={live ? selected : EMPTY}
             onClick={handleCard}
@@ -492,11 +494,18 @@ function PartyRound({ gameId, game, party }) {
 
 function PartyPage({ gameId, game }) {
   const [party, loading] = useFirebaseRef(`parties/${gameId}`);
+  const clock = useServerClock();
   if (game.status === "waiting")
     return <Navigate replace to={`/room/${gameId}`} />;
   if (loading || !party) return <LoadingPage />;
   return (
-    <PartyRound key={party.round} gameId={gameId} game={game} party={party} />
+    <PartyRound
+      key={party.round}
+      gameId={gameId}
+      game={game}
+      party={party}
+      clock={clock}
+    />
   );
 }
 

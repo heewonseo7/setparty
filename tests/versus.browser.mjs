@@ -556,11 +556,32 @@ test(
       await wholeBoardVisible(guest, original.cards);
       const cards = listSets(original.cards)[0];
 
-      await clickCards(host, cards);
-      await waitRevision(hostUid, 1);
-      assert.equal((await currentPlayer(hostUid)).setsFound, 1);
-      assert.deepEqual(await readBoard(guestUid), original);
-      await ready(host, 1);
+      // The RTDB revision can arrive before the callable's HTTP response.
+      // Do not make the next board wait for an already committed request.
+      let releaseResponse;
+      const responseGate = new Promise((resolve) => {
+        releaseResponse = resolve;
+      });
+      let held = false;
+      const routeGuess = async (route) => {
+        if (route.request().method() !== "POST") return route.continue();
+        const response = await route.fetch();
+        held = true;
+        await responseGate;
+        await route.fulfill({ response });
+      };
+      await host.route("**/playVersus", routeGuess);
+      try {
+        await clickCards(host, cards);
+        await waitRevision(hostUid, 1);
+        await until(() => held, "held guess response");
+        assert.equal((await currentPlayer(hostUid)).setsFound, 1);
+        assert.deepEqual(await readBoard(guestUid), original);
+        await ready(host, 1);
+      } finally {
+        releaseResponse();
+        await host.unroute("**/playVersus", routeGuess);
+      }
       await wholeBoardVisible(host, (await readBoard(hostUid)).cards);
       await checkProgress(host, 1, 78);
       await host.reload();

@@ -34,7 +34,7 @@ import useFirebaseRef from "../hooks/useFirebaseRef";
 import useServerClock from "../hooks/useServerClock";
 import { rematchId } from "../rematch";
 import { checkSet, formatTime } from "../util";
-import { canPlayVersus, raceStandings } from "../versus";
+import { canPlayVersus, isSubmissionPending, raceStandings } from "../versus";
 import LoadingPage from "./LoadingPage";
 
 const EMPTY = [];
@@ -155,8 +155,8 @@ function VersusRace({ gameId, game, race }) {
   const { now, offset } = useServerClock();
   const [selected, setSelected] = useState(EMPTY);
   const selection = useRef(EMPTY);
-  const pending = useRef(false);
-  const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(null);
+  const [pendingRevision, setPendingRevision] = useState(null);
   const [waitingRevision, setWaitingRevision] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
@@ -175,6 +175,7 @@ function VersusRace({ gameId, game, race }) {
     !loadingBoard &&
     board?.revision >= waitingRevision &&
     canPlayVersus(race, player, board, now);
+  const submitting = isSubmissionPending(pendingRevision, ready, revision);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -208,7 +209,11 @@ function VersusRace({ gameId, game, race }) {
     async (card) => {
       if (
         !ready ||
-        pending.current ||
+        isSubmissionPending(
+          pending.current?.revision ?? null,
+          ready,
+          revision,
+        ) ||
         offset === null ||
         Date.now() + offset < race.startsAt ||
         !cards.includes(card)
@@ -224,10 +229,12 @@ function VersusRace({ gameId, game, race }) {
         return;
       }
       clearSelection();
-      pending.current = true;
-      setSubmitting(true);
-      playGuessSound(checkSet(...next));
-      setFeedback("");
+      const request = { revision };
+      pending.current = request;
+      setPendingRevision(revision);
+      const correct = checkSet(...next);
+      playGuessSound(correct);
+      setFeedback(correct ? "Set found!" : "Not a set. Try again.");
       setError("");
       try {
         const { data } = await playVersus({
@@ -236,6 +243,7 @@ function VersusRace({ gameId, game, race }) {
           cards: next,
           revision,
         });
+        if (pending.current !== request) return;
         setWaitingRevision(data.revision);
         setFeedback(
           data.outcome === "correct"
@@ -245,10 +253,13 @@ function VersusRace({ gameId, game, race }) {
               : "Board updated. Keep going.",
         );
       } catch (reason) {
-        setError(reason.message || "Could not submit your guess. Try again.");
+        if (pending.current === request)
+          setError(reason.message || "Could not submit your guess. Try again.");
       } finally {
-        setSubmitting(false);
-        pending.current = false;
+        if (pending.current === request) {
+          pending.current = null;
+          setPendingRevision(null);
+        }
       }
     },
     [
@@ -264,20 +275,30 @@ function VersusRace({ gameId, game, race }) {
   );
 
   async function forfeit() {
-    if (pending.current || player?.status !== "racing") return;
+    if (
+      isSubmissionPending(pending.current?.revision ?? null, ready, revision) ||
+      player?.status !== "racing" ||
+      !ready
+    )
+      return;
     setConfirmForfeit(false);
-    pending.current = true;
-    setSubmitting(true);
+    const request = { revision };
+    pending.current = request;
+    setPendingRevision(revision);
     setError("");
     try {
       const { data } = await playVersus({ gameId, action: "forfeit" });
+      if (pending.current !== request) return;
       setWaitingRevision(data.revision);
       clearSelection();
     } catch (reason) {
-      setError(reason.message || "Could not forfeit. Try again.");
+      if (pending.current === request)
+        setError(reason.message || "Could not forfeit. Try again.");
     } finally {
-      setSubmitting(false);
-      pending.current = false;
+      if (pending.current === request) {
+        pending.current = null;
+        setPendingRevision(null);
+      }
     }
   }
 
@@ -349,8 +370,9 @@ function VersusRace({ gameId, game, race }) {
               data-ready={ready && !submitting}
             >
               <Game
-                deck={started ? cards : EMPTY}
-                boardSize={started ? cards.length : 0}
+                deck={cards}
+                boardSize={cards.length}
+                boardHidden={!started}
                 gameMode="versus"
                 maxBoardHeight={
                   desktop ? "calc(100dvh - 96px)" : "calc(100dvh - 200px)"
@@ -461,7 +483,7 @@ function VersusRace({ gameId, game, race }) {
                 <Button
                   size="small"
                   color="inherit"
-                  disabled={submitting}
+                  disabled={!ready || submitting}
                   onClick={() => setConfirmForfeit(true)}
                 >
                   Forfeit

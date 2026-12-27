@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import { lightGreen } from "@mui/material/colors";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { animated, useSprings } from "@react-spring/web";
-import { memo, useContext, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useContext, useLayoutEffect, useRef } from "react";
 import useSound from "use-sound";
 
 import layoutSfx from "../assets/layoutChangeSound.mp3";
@@ -29,6 +29,7 @@ function Game({
   lastSet,
   disabled = false,
   maxBoardHeight,
+  boardHidden = false,
 }) {
   const {
     keyboardLayout,
@@ -45,6 +46,7 @@ function Game({
   const [playLayout] = useSound(layoutSfx);
   const seenCards = useRef(new Set());
   const previousLayout = useRef(null);
+  const hadBoard = useRef(false);
 
   let board = deck.slice(0, boardSize);
   const unplayed = deck.slice(boardSize);
@@ -106,12 +108,14 @@ function Game({
   // replacements can use the same damped spring as the shared deck game.
   const layout = `${gameWidth}:${rows}:${cols}:${isHorizontal}:${isLandscape}`;
   const resizing = previousLayout.current !== layout;
+  const firstBoard = independent && numCards > 0 && !hadBoard.current;
   useLayoutEffect(() => {
     previousLayout.current = layout;
+    if (numCards > 0) hadBoard.current = true;
     if (versus) {
       for (const card of deck.slice(0, boardSize)) seenCards.current.add(card);
     }
-  }, [layout, versus, deck, boardSize]);
+  }, [layout, versus, deck, boardSize, numCards]);
 
   // Compute coordinate positions of each card, in and out of play
   const cards = {};
@@ -169,7 +173,17 @@ function Game({
   }
 
   const rotateAmount = isHorizontal ? "90deg" : "0deg";
-  const immediate = reduceMotion || (versus && resizing && snapTransform);
+  // Prepare timed boards at their final positions before the timer starts.
+  // Only ordinary replacements should spend time travelling across the board.
+  const immediate =
+    reduceMotion ||
+    boardHidden ||
+    firstBoard ||
+    (independent && resizing && snapTransform);
+  const handleCardClick = useCallback(
+    (event) => onClick(event.currentTarget.dataset.card),
+    [onClick],
+  );
 
   const springProps = useSprings(
     cardArray.length,
@@ -179,10 +193,7 @@ function Game({
         opacity: cards[c].opacity,
       },
       immediate,
-      config:
-        gameMode === "party"
-          ? { duration: 180 }
-          : { tension: 64, friction: 14 },
+      config: { tension: 64, friction: 14 },
     })),
   );
 
@@ -200,7 +211,7 @@ function Game({
         event.preventDefault();
         const index = shortcuts.indexOf(key.toLowerCase());
         if (index < board.length) {
-          if (!disabled && !(independent && event.repeat))
+          if (!disabled && !boardHidden && !(independent && event.repeat))
             onClick(board[index]);
         }
       } else if (
@@ -279,11 +290,15 @@ function Game({
           style={{
             position: "absolute",
             ...springProps[idx],
-            pointerEvents: cards[card].inplay && !disabled ? "auto" : "none",
+            pointerEvents:
+              cards[card].inplay && !disabled && !boardHidden ? "auto" : "none",
             zIndex: cards[card].inplay ? 1 : 0,
-            visibility: springProps[idx].opacity.to((x) =>
-              x > 0 ? "visible" : "hidden",
-            ),
+            visibility:
+              boardHidden || !gameDimensions
+                ? "hidden"
+                : springProps[idx].opacity.to((x) =>
+                    x > 0 ? "visible" : "hidden",
+                  ),
           }}
         >
           <ResponsiveSetCard
@@ -293,7 +308,9 @@ function Game({
             background={cards[card].background}
             active={selected.includes(card)}
             onClick={
-              cards[card].inplay && !disabled ? () => onClick(card) : null
+              cards[card].inplay && !disabled && !boardHidden
+                ? handleCardClick
+                : null
             }
           />
         </animated.div>

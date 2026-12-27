@@ -44,3 +44,11 @@ export function canPlayVersus(race, player, board, now) {
     now >= race.startsAt
   );
 }
+
+// A matching public/private revision is already a server acknowledgement.
+// The callable response may arrive later than the database subscription.
+export function isSubmissionPending(submittedRevision, ready, revision) {
+  return (
+    submittedRevision !== null && (!ready || revision <= submittedRevision)
+  );
+}
