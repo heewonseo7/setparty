@@ -556,6 +556,28 @@ test(
       await wholeBoardVisible(guest, original.cards);
       const cards = listSets(original.cards)[0];
 
+      const selectedCard = host
+        .getByTestId("versus-board")
+        .locator(`[data-card="${cards[0]}"]`);
+      await selectedCard.click();
+      await host.mouse.move(0, 0);
+      await until(
+        () =>
+          selectedCard.evaluate((element) =>
+            getComputedStyle(element).boxShadow.includes("rgb(75, 158, 158)"),
+          ),
+        "teal selected-card glow",
+      );
+      await selectedCard.click();
+      await host.mouse.move(0, 0);
+      await until(
+        () =>
+          selectedCard.evaluate(
+            (element) => getComputedStyle(element).boxShadow === "none",
+          ),
+        "cleared selection glow",
+      );
+
       // The RTDB revision can arrive before the callable's HTTP response.
       // Do not make the next board wait for an already committed request.
       let releaseResponse;
