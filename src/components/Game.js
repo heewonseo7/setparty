@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import { lightGreen } from "@mui/material/colors";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { animated, useSprings } from "@react-spring/web";
-import { memo, useContext } from "react";
+import { memo, useContext, useLayoutEffect, useRef } from "react";
 import useSound from "use-sound";
 
 import layoutSfx from "../assets/layoutChangeSound.mp3";
@@ -43,6 +43,8 @@ function Game({
   const isLandscape = layoutOrientation === "landscape";
   const [gameDimensions, gameEl] = useDimensions();
   const [playLayout] = useSound(layoutSfx);
+  const seenCards = useRef(new Set());
+  const previousLayout = useRef(null);
 
   let board = deck.slice(0, boardSize);
   const unplayed = deck.slice(boardSize);
@@ -56,7 +58,8 @@ function Game({
   // Calculate widths and heights in pixels to fit cards in the game container
   // (The default value for `gameWidth` is a hack since we don't know the
   //  actual dimensions of the game container on initial render)
-  const independent = gameMode === "party" || gameMode === "versus";
+  const versus = gameMode === "versus";
+  const independent = gameMode === "party" || versus;
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const gameWidth = gameDimensions ? gameDimensions.width : 200;
   const numCards = board.length;
@@ -99,11 +102,24 @@ function Game({
     }
   }
 
+  // Only snap positions when the fitted geometry changes. Ordinary deals and
+  // replacements can use the same damped spring as the shared deck game.
+  const layout = `${gameWidth}:${rows}:${cols}:${isHorizontal}:${isLandscape}`;
+  const resizing = previousLayout.current !== layout;
+  useLayoutEffect(() => {
+    previousLayout.current = layout;
+    if (versus) {
+      for (const card of deck.slice(0, boardSize)) seenCards.current.add(card);
+    }
+  }, [layout, versus, deck, boardSize]);
+
   // Compute coordinate positions of each card, in and out of play
   const cards = {};
   for (const c of cardArray) {
     cards[c] = {
-      positionX: gameWidth,
+      // Versus does not receive the future deck. Park unseen cards at the
+      // deal edge and previously shown cards at the discard edge instead.
+      positionX: versus && !seenCards.current.has(c) ? -cardWidth : gameWidth,
       positionY: gameHeight / 2 - cardHeight / 2,
       opacity: 0,
       background: lightGreen[100],
@@ -153,11 +169,7 @@ function Game({
   }
 
   const rotateAmount = isHorizontal ? "90deg" : "0deg";
-  const versus = gameMode === "versus";
-  // In a race, the hit targets and card sizes must agree with their positions
-  // immediately. Fade new cards into their slots instead of sweeping them
-  // across the board or animating through an intermediate resized layout.
-  const immediate = reduceMotion || (versus && snapTransform);
+  const immediate = reduceMotion || (versus && resizing && snapTransform);
 
   const springProps = useSprings(
     cardArray.length,
@@ -167,10 +179,8 @@ function Game({
         opacity: cards[c].opacity,
       },
       immediate,
-      // Keep timed boards snappy without changing their server deadlines.
-      config: versus
-        ? { duration: 120 }
-        : independent
+      config:
+        gameMode === "party"
           ? { duration: 180 }
           : { tension: 64, friction: 14 },
     })),
