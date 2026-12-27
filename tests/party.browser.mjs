@@ -120,7 +120,7 @@ test(
 
     try {
       await host.goto(url);
-      await host.getByRole("button", { name: "New private game" }).click();
+      await host.getByRole("button", { name: "Create room" }).click();
       await host.waitForURL("**/room/*");
       const gameId = new URL(host.url()).pathname.split("/").at(-1);
       await host

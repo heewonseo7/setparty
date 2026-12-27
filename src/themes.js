@@ -24,7 +24,7 @@ const cardColors = {
 };
 
 const common = {
-  shape: { borderRadius: 4 },
+  shape: { borderRadius: 3 },
   breakpoints: {
     values: { xs: 0, sm: 600, md: 960, lg: 1280, xl: 1920 },
   },
@@ -70,13 +70,16 @@ function makeTheme(mode) {
         primaryHover: "#454545",
       }
     : {
-        text: "#454545",
-        border: "#555555",
-        primary: "#eaeaea",
+        text: "#454b55",
+        border: "#69717c",
+        primary: "#edf0f4",
         background: "#fcfcfc",
-        hover: "#f2f2f2",
-        primaryHover: "#e0e0e0",
+        hover: "#f3f5f7",
+        primaryHover: "#e3e7ec",
       };
+  const lobbyAction = dark
+    ? { fill: "#bdd0ff", hover: "#d0ddff", border: "#7f9adb", text: "#263963" }
+    : { fill: "#3b57a6", hover: "#344e98", border: "#293c72", text: "#fff" };
   const primary = dark ? "#f4f4f4" : controls.text;
   const secondary = dark ? "#b5b5b5" : controls.border;
   const modeAccents = dark
@@ -110,7 +113,7 @@ function makeTheme(mode) {
           root: {
             minHeight: 42,
             paddingInline: 14,
-            borderRadius: 4,
+            borderRadius: 3,
             letterSpacing: "normal",
           },
           contained: {
@@ -147,7 +150,7 @@ function makeTheme(mode) {
         },
       },
       MuiIconButton: {
-        styleOverrides: { root: { borderRadius: 4 } },
+        styleOverrides: { root: { borderRadius: 3 } },
       },
       MuiPaper: {
         defaultProps: { elevation: 0 },
@@ -198,6 +201,7 @@ function makeTheme(mode) {
     custom: {
       typography: typographyTokens,
       controls,
+      lobbyAction,
       modeAccents,
       modeTints,
       pie: {

@@ -1,3 +1,4 @@
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -22,7 +23,15 @@ import useFirebaseRef from "../hooks/useFirebaseRef";
 import BrandIcon from "./BrandIcon";
 import GameInfoRow from "./GameInfoRow";
 
-function GameBrowserDialog({ tab, onTabChange, onClose, onGame }) {
+function GameBrowserDialog({
+  tab,
+  onTabChange,
+  onClose,
+  onGame,
+  onCreatePublic,
+  creating,
+  creationError,
+}) {
   const user = useContext(UserContext);
   const query = useMemo(
     () =>
@@ -75,6 +84,7 @@ function GameBrowserDialog({ tab, onTabChange, onClose, onGame }) {
             online
           </Typography>
         </Box>
+        {creationError && <Alert severity="error">{creationError}</Alert>}
         {gameIds.length ? (
           <TableContainer sx={{ maxHeight: 350, mt: 1 }}>
             <Table
@@ -119,6 +129,15 @@ function GameBrowserDialog({ tab, onTabChange, onClose, onGame }) {
         )}
       </DialogContent>
       <DialogActions sx={{ p: 2, pt: 0 }}>
+        {tab === "public" && onCreatePublic && (
+          <Button
+            onClick={onCreatePublic}
+            variant="contained"
+            disabled={creating}
+          >
+            Create public game
+          </Button>
+        )}
         <Button onClick={onClose} variant="outlined">
           Close
         </Button>

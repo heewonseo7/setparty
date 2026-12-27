@@ -119,9 +119,11 @@ test(
         "rgb(255, 255, 255)",
       );
       await checkArtwork(host);
-      const home = host.getByRole("link", { name: "setparty home" });
-      assert.equal((await home.textContent()).trim(), "set party");
-      assert.equal(await home.locator("img").count(), 0);
+      assert.equal(
+        await host.getByRole("link", { name: "setparty home" }).count(),
+        0,
+        "the homepage has a single wordmark",
+      );
       assert.equal(
         await host
           .getByRole("banner")
@@ -171,16 +173,16 @@ test(
           const selected = mode === active;
           assert.deepEqual(style, {
             background: selected ? mode.fill : "rgb(252, 252, 252)",
-            text: selected ? mode.text : "rgb(69, 69, 69)",
-            border: selected ? mode.text : "rgb(85, 85, 85)",
+            text: selected ? mode.text : "rgb(69, 75, 85)",
+            border: selected ? mode.text : "rgb(105, 113, 124)",
           });
         }
         assert.equal(
           await host
-            .getByRole("button", { name: "New private game" })
+            .getByRole("button", { name: "Create room" })
             .evaluate((button) => getComputedStyle(button).backgroundColor),
-          "rgb(234, 234, 234)",
-          "the primary action remains neutral in every mode",
+          "rgb(59, 87, 166)",
+          "the primary action stays cobalt in every mode",
         );
         if (active.name === "Versus")
           await host
@@ -192,57 +194,58 @@ test(
       await modePicker.getByRole("radio", { name: "Classic" }).check();
       await host.mouse.move(0, 0);
       await screenshot(host, "lobby-desktop");
-      const practice = host.getByTestId("practice-board");
-      const practiceCards = practice.locator("[data-practice-card]");
-      const readPracticeCards = () =>
-        practiceCards.evaluateAll((cards) =>
-          cards.map((card) => card.dataset.practiceCard),
+      const hero = host.getByRole("img", {
+        name: "Twelve cards with a valid set of three highlighted",
+      });
+      const artwork = await hero.evaluate(async (image) => {
+        const response = await fetch(image.src);
+        const svg = new DOMParser().parseFromString(
+          await response.text(),
+          "image/svg+xml",
         );
-      const initialCards = await readPracticeCards();
-      assert.equal(initialCards.length, 12);
-      const wrong = ["2101", "1002", "0120"];
-      for (const card of wrong)
-        await practice.locator(`[data-practice-card="${card}"]`).click();
-      await practice
-        .getByText("Not a set. Try again.", { exact: true })
-        .waitFor();
-      await practice
-        .getByText("Select three cards that form a set.", { exact: true })
-        .waitFor();
-      assert.deepEqual(await readPracticeCards(), initialCards);
-      const correct = ["0000", "1111", "2222"];
-      for (const card of correct.slice(0, 2))
-        await practice.locator(`[data-practice-card="${card}"]`).click();
-      await practice.locator(`[data-practice-card="${correct[2]}"]`).focus();
-      await host.keyboard.press("Space");
-      await practice.getByText("Set found!", { exact: true }).waitFor();
-      await practice
-        .getByText("1 set found. Find another!", { exact: true })
-        .waitFor();
-      const nextCards = await readPracticeCards();
-      assert.equal(new Set(nextCards).size, 12);
-      assert.ok(correct.every((card) => !nextCards.includes(card)));
+        return [...svg.querySelectorAll("[data-card]")].map((card) => ({
+          id: card.getAttribute("data-card"),
+          selected: card.getAttribute("data-selected") === "true",
+          opacity: Number(card.getAttribute("opacity")),
+        }));
+      });
+      assert.equal(artwork.length, 12);
+      assert.equal(new Set(artwork.map((card) => card.id)).size, 12);
+      const selected = artwork.filter((card) => card.selected);
+      assert.equal(selected.length, 3);
+      assert.equal(listSets(selected.map((card) => card.id)).length, 1);
+      assert.ok(selected.every((card) => card.opacity === 1));
       assert.ok(
-        initialCards
-          .filter((card) => !correct.includes(card))
-          .every((card) => nextCards.includes(card)),
+        artwork
+          .filter((card) => !card.selected)
+          .every((card) => card.opacity > 0 && card.opacity < 1),
       );
-      assert.ok(
-        listSets(nextCards).length > 0,
-        "practice board remains solvable",
+      assert.equal(await hero.getAttribute("tabindex"), null);
+      assert.equal(
+        await hero.evaluate((image) => getComputedStyle(image).pointerEvents),
+        "none",
       );
 
+      const settings = host.getByRole("button", {
+        name: "Settings",
+        exact: true,
+      });
+      await settings.click();
       await host
-        .getByRole("button", { name: "Public games", exact: true })
+        .getByRole("menuitem", { name: "Public games", exact: true })
         .click();
       const gameBrowser = host.getByRole("dialog", { name: "Games" });
+      await gameBrowser
+        .getByRole("button", { name: "Create public game" })
+        .waitFor();
       await gameBrowser.getByRole("tab", { name: "Your games" }).click();
       await gameBrowser
         .getByRole("button", { name: "Close", exact: true })
         .click();
       await gameBrowser.waitFor({ state: "hidden" });
+      await settings.click();
       await host
-        .getByRole("button", { name: "Lobby chat", exact: true })
+        .getByRole("menuitem", { name: "Lobby chat", exact: true })
         .click();
       const chat = host.getByRole("dialog", { name: "Lobby chat" });
       await chat.getByRole("button", { name: "Close", exact: true }).click();
@@ -251,6 +254,12 @@ test(
         .getByRole("link", { name: "How to play", exact: true })
         .click();
       await host.getByRole("heading", { name: "How to play" }).waitFor();
+      assert.equal(
+        (
+          await host.getByRole("link", { name: "setparty home" }).textContent()
+        ).trim(),
+        "set party",
+      );
       assert.equal(
         await host.getByText("✓ Valid set", { exact: true }).count(),
         2,
@@ -261,7 +270,7 @@ test(
       await host.getByRole("heading", { name: "setparty", level: 1 }).waitFor();
       // Check the room-code flow on a narrow screen; restore desktop before playing.
       await guest.setViewportSize({ width: 390, height: 844 });
-      await host.getByRole("button", { name: "New private game" }).click();
+      await host.getByRole("button", { name: "Create room" }).click();
       await host.waitForURL("**/room/*");
       const gameId = new URL(host.url()).pathname.split("/").at(-1);
       await host
@@ -299,12 +308,12 @@ test(
         "lobby has no mobile horizontal overflow",
       );
       await checkArtwork(guest);
-      const mobileCard = await guest
-        .getByTestId("practice-board")
-        .locator("[data-practice-card]")
-        .first()
+      const mobileHero = await guest
+        .getByRole("img", {
+          name: "Twelve cards with a valid set of three highlighted",
+        })
         .boundingBox();
-      assert.ok(mobileCard.width >= 44 && mobileCard.height >= 44);
+      assert.ok(mobileHero.width > 0 && mobileHero.width <= 390);
       await screenshot(guest, "lobby-mobile");
       await guest
         .getByRole("textbox", { name: "Room code" })

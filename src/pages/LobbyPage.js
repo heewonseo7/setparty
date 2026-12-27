@@ -10,7 +10,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import generate from "project-name-generator";
 import { useRef, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import BrandIcon from "../components/BrandIcon";
 import Chat from "../components/Chat";
@@ -46,7 +46,22 @@ function LobbyPage() {
   const [joining, setJoining] = useState(false);
   const [creationError, setCreationError] = useState("");
   const [mode, setMode] = useState("normal");
-  const [panel, setPanel] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPanel = searchParams.get("panel");
+  const panel = ["public", "history", "chat"].includes(requestedPanel)
+    ? requestedPanel
+    : null;
+  function setPanel(next) {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (next) params.set("panel", next);
+        else params.delete("panel");
+        return params;
+      },
+      { replace: true },
+    );
+  }
   const creating = useRef(false);
 
   const busy = waiting || joining;
@@ -88,7 +103,8 @@ function LobbyPage() {
     }
   }
 
-  const utilityStyle = {
+  const helpStyle = {
+    alignSelf: "flex-start",
     justifyContent: "flex-start",
     textAlign: "left",
     minWidth: 0,
@@ -96,66 +112,67 @@ function LobbyPage() {
     gap: 0.75,
     color: (theme) => theme.custom.controls.text,
     fontSize: "0.9rem",
-    "&:hover": { bgcolor: "action.hover" },
+    fontWeight: 500,
+    textDecoration: "underline",
+    textUnderlineOffset: "3px",
+    "&:hover": { bgcolor: "action.hover", textDecoration: "underline" },
   };
 
   return (
-    <Container maxWidth="lg" sx={{ pt: { xs: 3, sm: 5, md: 7 }, pb: 3 }}>
+    <Container
+      component="main"
+      maxWidth={false}
+      disableGutters
+      sx={{ maxWidth: 1480, mx: "auto", pb: 3 }}
+    >
       <Box
         sx={{
-          maxWidth: { xs: 480, md: 1100 },
-          mx: "auto",
           display: "grid",
           gridTemplateColumns: {
-            xs: "minmax(0, 1fr)",
+            xs: "minmax(0, 480px)",
             md: "minmax(0, 440px) minmax(0, 1fr)",
           },
-          gridTemplateAreas: {
-            xs: '"intro" "menu" "art"',
-            md: '"intro art" "menu art"',
-          },
           alignItems: "center",
-          columnGap: { xs: 1, sm: 3, md: 5 },
-          rowGap: { xs: 2.5, sm: 3 },
+          justifyContent: "center",
+          columnGap: { md: 4, lg: 6 },
+          rowGap: 3,
+          minHeight: { md: "max(620px, calc(100svh - 120px))" },
+          pl: { xs: 3, sm: 5, md: "clamp(48px, 8vw, 116px)" },
+          pr: { xs: 3, sm: 5, md: 0 },
+          pt: { xs: 4, sm: 5, md: 0 },
         }}
       >
-        <Box sx={{ gridArea: "intro", minWidth: 0 }}>
-          <Typography
-            variant="h1"
-            aria-label="setparty"
-            sx={{
-              fontSize: {
-                xs: "clamp(2.8rem, 10vw, 4.2rem)",
-                sm: "4.6rem",
-                md: "5.6rem",
-              },
-              fontFamily: (theme) => theme.custom.typography.sans,
-              fontWeight: 700,
-              lineHeight: 0.98,
-              letterSpacing: "-0.025em",
-            }}
-          >
-            set party
-          </Typography>
-          <Typography
-            sx={{
-              mt: 1.5,
-              maxWidth: 360,
-              fontSize: { xs: "1rem", sm: "1.08rem" },
-              lineHeight: 1.55,
-            }}
-          >
-            Find three cards that fit. Play solo or race your friends.
-          </Typography>
-        </Box>
+        <Stack spacing={3} sx={{ minWidth: 0, py: { md: 4 } }}>
+          <Box>
+            <Typography
+              variant="h1"
+              aria-label="setparty"
+              sx={{
+                fontSize: {
+                  xs: "clamp(2.8rem, 10vw, 4.2rem)",
+                  sm: "4.6rem",
+                  md: "5.6rem",
+                },
+                fontFamily: (theme) => theme.custom.typography.sans,
+                fontWeight: 700,
+                lineHeight: 0.98,
+                letterSpacing: "0.005em",
+                whiteSpace: "nowrap",
+              }}
+            >
+              set party
+            </Typography>
+            <Typography
+              sx={{
+                mt: 1.5,
+                fontSize: { xs: "1rem", sm: "1.15rem" },
+                color: "text.secondary",
+              }}
+            >
+              Find three cards that fit.
+            </Typography>
+          </Box>
 
-        <Stack
-          spacing={2}
-          sx={{
-            gridArea: "menu",
-            minWidth: 0,
-          }}
-        >
           <Box>
             <ModePicker
               label="Choose a game mode"
@@ -164,82 +181,62 @@ function LobbyPage() {
               disabled={busy}
               onChange={setMode}
             />
-            <Typography variant="body2" sx={{ mt: 1.5, minHeight: 36 }}>
+            <Typography variant="body2" sx={{ mt: 1.5, minHeight: 40 }}>
               {MODE_OPTIONS.find((option) => option.value === mode).description}
             </Typography>
           </Box>
-          <Stack spacing={1.25}>
-            <Button
-              variant="contained"
-              size="large"
-              fullWidth
-              onClick={() => newRoom("private")}
-              disabled={busy}
-            >
-              New private game
-            </Button>
-            <Button
-              variant="outlined"
-              fullWidth
-              onClick={() => newRoom("public")}
-              disabled={busy}
-            >
-              Create public game
-            </Button>
-            {creationError && (
-              <Typography color="error" role="alert" variant="body2">
-                {creationError}
-              </Typography>
-            )}
-          </Stack>
+
+          <Button
+            variant="contained"
+            size="large"
+            fullWidth
+            onClick={() => newRoom("private")}
+            disabled={busy}
+            sx={(theme) => {
+              const { fill, hover, border, text } = theme.custom.lobbyAction;
+              return {
+                minHeight: 56,
+                "&.MuiButton-containedPrimary:not(.Mui-disabled)": {
+                  color: text,
+                  backgroundColor: fill,
+                  borderColor: border,
+                  boxShadow: `0 3px 0 ${border}`,
+                  "&:hover": { backgroundColor: hover },
+                  "&:active": {
+                    transform: "translateY(3px)",
+                    boxShadow: "none",
+                  },
+                },
+              };
+            }}
+          >
+            Create room
+          </Button>
+          {creationError && !panel && (
+            <Typography color="error" role="alert" variant="body2">
+              {creationError}
+            </Typography>
+          )}
           <JoinRoomForm
             disabled={waiting}
             onPendingChange={setJoining}
             onJoin={(gameId) => setRedirect(`/room/${gameId}`)}
           />
-          <Box
-            component="nav"
-            aria-label="Game menu"
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: 0.5,
-              borderTop: "1px solid",
-              borderColor: "divider",
-              pt: 1,
-            }}
-          >
-            <Button component={InternalLink} to="/help" sx={utilityStyle}>
-              <BrandIcon name="help" size={30} />
-              How to play
-            </Button>
-            <Button
-              onClick={() => setPanel("public")}
-              disabled={busy}
-              sx={utilityStyle}
-            >
-              <BrandIcon name="rooms" size={30} />
-              Public games
-            </Button>
-            <Button
-              onClick={() => setPanel("history")}
-              disabled={busy}
-              sx={utilityStyle}
-            >
-              <BrandIcon name="history" size={30} />
-              Your games
-            </Button>
-            <Button
-              onClick={() => setPanel("chat")}
-              disabled={busy}
-              sx={utilityStyle}
-            >
-              <BrandIcon name="chat" size={30} />
-              Lobby chat
-            </Button>
-          </Box>
+          <Button component={InternalLink} to="/help" sx={helpStyle}>
+            <BrandIcon name="help" size={22} />
+            How to play
+          </Button>
         </Stack>
-        <Box sx={{ gridArea: "art", minWidth: 0 }}>
+
+        <Box
+          sx={{
+            position: "relative",
+            minWidth: 0,
+            alignSelf: "stretch",
+            minHeight: { md: 620 },
+            overflow: "hidden",
+          }}
+        >
           <LobbyIllustration />
         </Box>
       </Box>
@@ -248,7 +245,7 @@ function LobbyPage() {
         direction="row"
         gap={2}
         sx={{
-          mt: { xs: 4, md: 6 },
+          mt: { xs: 2, md: 0 },
           flexWrap: "wrap",
           justifyContent: "center",
           fontSize: "0.85rem",
@@ -278,6 +275,9 @@ function LobbyPage() {
           onTabChange={setPanel}
           onClose={() => setPanel(null)}
           onGame={(gameId) => setRedirect(`/room/${gameId}`)}
+          onCreatePublic={() => newRoom("public")}
+          creating={busy}
+          creationError={creationError}
         />
       )}
       {panel === "chat" && (

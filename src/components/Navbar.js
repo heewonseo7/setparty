@@ -14,6 +14,7 @@ import Toolbar from "@mui/material/Toolbar";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useContext, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import useSound from "use-sound";
 
 import layoutSfx from "../assets/layoutChangeSound.mp3";
@@ -35,6 +36,8 @@ function Navbar({
   handleCustomColors,
 }) {
   const user = useContext(UserContext);
+  const isHome = useLocation().pathname === "/";
+  const navigate = useNavigate();
   const settings = useContext(SettingsContext);
   const [playLayout] = useSound(layoutSfx);
   const [anchorEl, setAnchorEl] = useState(null);
@@ -77,12 +80,12 @@ function Navbar({
       <Toolbar
         variant="dense"
         sx={{
-          gap: { xs: 0.75, sm: 1.25 },
+          gap: { xs: 0.75, sm: 1.5 },
           minHeight: 64,
           "& > .MuiIconButton-root": {
             border: "1.4px solid",
             borderColor: (theme) => theme.custom.controls.border,
-            borderRadius: "4px",
+            borderRadius: "3px",
             color: (theme) => theme.custom.controls.text,
             bgcolor: (theme) => theme.custom.controls.background,
             p: { xs: 0.6, sm: 0.7 },
@@ -92,38 +95,42 @@ function Navbar({
           },
         }}
       >
-        <Typography
-          variant="h6"
-          component="div"
-          sx={{
-            flexGrow: 1,
-            whiteSpace: "nowrap",
-            fontWeight: 600,
-            letterSpacing: "0.01em",
-          }}
-        >
-          <InternalLink
-            underline="none"
-            color="inherit"
-            to="/"
-            aria-label="setparty home"
+        {isHome ? (
+          <Box sx={{ flexGrow: 1 }} />
+        ) : (
+          <Typography
+            variant="h6"
+            component="div"
+            sx={{
+              flexGrow: 1,
+              whiteSpace: "nowrap",
+              fontWeight: 600,
+              letterSpacing: "0.01em",
+            }}
           >
-            <Box
-              component="span"
-              sx={{
-                fontFamily: (theme) => theme.custom.typography.sans,
-                fontSize: "1.35rem",
-                fontWeight: 600,
-                letterSpacing: "0.01em",
-              }}
+            <InternalLink
+              underline="none"
+              color="inherit"
+              to="/"
+              aria-label="setparty home"
             >
-              set party
-            </Box>
-          </InternalLink>
-        </Typography>
+              <Box
+                component="span"
+                sx={{
+                  fontFamily: (theme) => theme.custom.typography.sans,
+                  fontSize: "1.35rem",
+                  fontWeight: 600,
+                  letterSpacing: "0.01em",
+                }}
+              >
+                set party
+              </Box>
+            </InternalLink>
+          </Typography>
+        )}
         <Typography
           variant="subtitle1"
-          sx={{ ml: { xs: 1, sm: 2 }, mr: { xs: 0.5, sm: 1.5 }, minWidth: 0 }}
+          sx={{ ml: { xs: 1, sm: 2 }, mr: { xs: 1, sm: 2 }, minWidth: 0 }}
         >
           <InternalLink underline="none" to={`/profile/${user.id}`}>
             <User
@@ -209,6 +216,23 @@ function Navbar({
             </Typography>
           )}
           <Divider style={{ margin: "8px 0" }} />
+          {isHome &&
+            [
+              { panel: "public", label: "Public games" },
+              { panel: "history", label: "Your games" },
+              { panel: "chat", label: "Lobby chat" },
+            ].map(({ panel, label }) => (
+              <MenuItem
+                key={panel}
+                onClick={() => {
+                  handleCloseMenu();
+                  navigate(`/?panel=${panel}`);
+                }}
+              >
+                {label}
+              </MenuItem>
+            ))}
+          {isHome && <Divider />}
           <MenuItem
             onClick={() => {
               setChangeName(true);

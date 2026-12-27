@@ -49,7 +49,7 @@ function ModePicker({ label, options, value, onChange, disabled }) {
                 px: 0.5,
                 border: "1.4px solid",
                 borderColor: outline,
-                borderRadius: "4px",
+                borderRadius: "3px",
                 bgcolor: selected ? fill : controls.background,
                 color: selected ? accent : controls.text,
                 boxShadow: `0 2px 0 ${outline}`,
