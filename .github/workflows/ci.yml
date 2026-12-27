@@ -153,9 +153,8 @@ jobs:
     name: Deploy Hosting
     needs: [format, lint_test, functions, party_integration, party_browser]
     if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      vars.DEPLOY_HOSTING == 'true'
+      github.ref == 'refs/heads/main' && (github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch') && vars.DEPLOY_HOSTING == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
