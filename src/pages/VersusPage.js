@@ -6,10 +6,15 @@ import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import LinearProgress from "@mui/material/LinearProgress";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import {
   memo,
   useCallback,
@@ -29,7 +34,7 @@ import useFirebaseRef from "../hooks/useFirebaseRef";
 import useServerClock from "../hooks/useServerClock";
 import { rematchId } from "../rematch";
 import { formatTime } from "../util";
-import { canPlayVersus, progressPercent, raceStandings } from "../versus";
+import { canPlayVersus, raceStandings } from "../versus";
 import LoadingPage from "./LoadingPage";
 
 const EMPTY = [];
@@ -59,94 +64,88 @@ const RaceLeaderboard = memo(function RaceLeaderboard({ race, uid }) {
           /{standings.length} finished
         </Typography>
       </Stack>
-      <Box
+      <Table
+        size="small"
+        aria-label="Race standings"
         sx={{
-          display: "grid",
-          gap: 1.5,
-          gridTemplateColumns: {
-            xs: "1fr",
-            sm: standings.length > 2 ? "repeat(2, minmax(0, 1fr))" : "1fr",
+          tableLayout: "fixed",
+          "& .MuiTableCell-root": { px: 0.75, py: 1 },
+          "& .MuiTableRow-root:last-child > .MuiTableCell-body": {
+            borderBottom: 0,
           },
         }}
       >
-        {standings.map(([id, player]) => {
-          const gap = leadingSets - player.setsFound;
-          const done = player.status === "finished";
-          const forfeited = player.status === "forfeited";
-          const progress = progressPercent(player);
-          const label = done
-            ? `#${player.place} · ${formatTime(player.finishedAt - race.startsAt)}`
-            : forfeited
-              ? "Forfeited"
-              : player.setsFound === leadingSets
-                ? race.winner
-                  ? "Racing"
-                  : tied
-                    ? "Tied for lead"
-                    : "Leading"
-                : `${gap} ${gap === 1 ? "set" : "sets"} behind`;
+        <TableHead>
+          <TableRow>
+            <TableCell>Player</TableCell>
+            <TableCell align="right" sx={{ width: 44 }}>
+              Sets
+            </TableCell>
+            <TableCell align="right" sx={{ width: 66 }}>
+              Cards left
+            </TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {standings.map(([id, player]) => {
+            const gap = leadingSets - player.setsFound;
+            const done = player.status === "finished";
+            const forfeited = player.status === "forfeited";
+            const label = done
+              ? `#${player.place} · ${formatTime(player.finishedAt - race.startsAt)}`
+              : forfeited
+                ? "Forfeited"
+                : player.setsFound === leadingSets
+                  ? race.winner
+                    ? "Racing"
+                    : tied
+                      ? "Tied for lead"
+                      : "Leading"
+                  : `${gap} ${gap === 1 ? "set" : "sets"} behind`;
 
-          return (
-            <Box
-              key={id}
-              data-testid="versus-racer"
-              sx={{ minWidth: 0, opacity: forfeited ? 0.6 : 1 }}
-            >
-              <Stack
-                direction="row"
-                alignItems="baseline"
-                justifyContent="space-between"
-                gap={1}
+            return (
+              <TableRow
+                key={id}
+                data-testid="versus-racer"
+                sx={{ opacity: forfeited ? 0.6 : 1 }}
               >
-                <Typography
-                  variant="body2"
-                  fontWeight={id === uid ? 700 : 500}
-                  noWrap
+                <TableCell component="th" scope="row">
+                  <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                    <User id={id} /> {id === uid && "(You)"}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color={done ? "success.main" : "text.secondary"}
+                  >
+                    {label}
+                  </Typography>
+                </TableCell>
+                <TableCell
+                  align="right"
+                  data-testid="versus-sets-found"
+                  sx={{ fontWeight: 700, fontSize: "1rem" }}
                 >
-                  <User id={id} /> {id === uid && "(You)"}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  color={done ? "success.main" : "text.secondary"}
-                  sx={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}
+                  {player.setsFound}
+                </TableCell>
+                <TableCell
+                  align="right"
+                  data-testid="versus-cards-left"
+                  sx={{ fontWeight: 600, fontSize: "1rem" }}
                 >
-                  {label}
-                </Typography>
-              </Stack>
-              <LinearProgress
-                variant="determinate"
-                value={progress}
-                color={done || id === uid ? "success" : "secondary"}
-                aria-label={
-                  id === uid ? "Your race progress" : "Opponent race progress"
-                }
-                sx={{
-                  height: 12,
-                  border: "1px solid",
-                  borderColor: "text.primary",
-                  borderRadius: 0,
-                  mt: 0.5,
-                  mb: 0.25,
-                }}
-              />
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ fontVariantNumeric: "tabular-nums" }}
-              >
-                {player.setsFound} {player.setsFound === 1 ? "set" : "sets"} ·{" "}
-                {player.remaining} cards left
-              </Typography>
-            </Box>
-          );
-        })}
-      </Box>
+                  {player.remaining}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
     </Paper>
   );
 });
 
 function VersusRace({ gameId, game, race }) {
   const { id: uid } = useContext(UserContext);
+  const desktop = useMediaQuery((theme) => theme.breakpoints.up("md"));
   const player = race.players[uid];
   const participant = !!player;
   const [board, loadingBoard] = useFirebaseRef(
@@ -175,6 +174,10 @@ function VersusRace({ gameId, game, race }) {
     !loadingBoard &&
     board?.revision >= waitingRevision &&
     canPlayVersus(race, player, board, now);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     if (!ended || !participant || game.status === "done" || offset === null)
@@ -312,99 +315,43 @@ function VersusRace({ gameId, game, race }) {
                   ? "Submitting…"
                   : feedback || "Find sets to clear your deck.";
 
+  const racing = participant && !finished && !forfeited && !ended;
+
   return (
-    <Container maxWidth="lg" sx={{ pb: 3 }}>
+    <Container maxWidth="lg" sx={{ pt: 1, pb: 2 }}>
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: {
             xs: "minmax(0, 1fr)",
-            md: "minmax(0, 1fr) 280px",
+            md: "minmax(0, 1fr) 320px",
           },
           alignItems: "start",
-          gap: 2,
+          gap: { xs: 1.5, md: 2 },
         }}
       >
-        <Stack spacing={2} sx={{ minWidth: 0 }}>
-          <Paper sx={{ p: 2 }}>
-            <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="space-between"
-              gap={1}
+        <Box sx={{ minWidth: 0, order: { xs: 1, md: 0 } }}>
+          {racing ? (
+            <Box
+              data-testid="versus-board"
+              data-revision={board?.revision}
+              data-ready={ready && !submitting}
             >
-              <Box>
-                <Typography variant="h5" fontWeight={700}>
-                  Versus
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  data-testid="versus-status"
-                  role="status"
-                >
-                  {status}
-                </Typography>
-              </Box>
-              <Typography
-                variant="h4"
-                fontWeight={600}
-                data-testid="versus-timer"
-                sx={{
-                  fontFamily: (theme) => theme.custom.typography.mono,
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {now === null && !finished && !ended
-                  ? "—"
-                  : formatTime(elapsed)}
-              </Typography>
-            </Stack>
-            {error && (
-              <Alert severity="warning" sx={{ mt: 1 }}>
-                {error}
-              </Alert>
-            )}
-          </Paper>
-          <RaceLeaderboard race={race} uid={uid} />
-          {participant && !finished && !forfeited && !ended ? (
-            <>
-              <Box
-                data-testid="versus-board"
-                data-revision={board?.revision}
-                data-ready={ready && !submitting}
-              >
-                <Game
-                  deck={started ? cards : EMPTY}
-                  boardSize={started ? cards.length : 0}
-                  gameMode="versus"
-                  selected={selected}
-                  onClick={handleCard}
-                  onClear={clearSelection}
-                  lastSet={EMPTY}
-                  answer={null}
-                  disabled={!ready || submitting}
-                />
-              </Box>
-              <Stack
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-              >
-                <Typography variant="caption" color="text.secondary">
-                  {player.wrongCount}{" "}
-                  {player.wrongCount === 1 ? "wrong guess" : "wrong guesses"}
-                </Typography>
-                <Button
-                  size="small"
-                  color="inherit"
-                  disabled={submitting}
-                  onClick={() => setConfirmForfeit(true)}
-                >
-                  Forfeit
-                </Button>
-              </Stack>
-            </>
+              <Game
+                deck={started ? cards : EMPTY}
+                boardSize={started ? cards.length : 0}
+                gameMode="versus"
+                maxBoardHeight={
+                  desktop ? "calc(100dvh - 96px)" : "calc(100dvh - 200px)"
+                }
+                selected={selected}
+                onClick={handleCard}
+                onClear={clearSelection}
+                lastSet={EMPTY}
+                answer={null}
+                disabled={!ready || submitting}
+              />
+            </Box>
           ) : (
             <Paper sx={{ p: 3, textAlign: "center" }}>
               {finished && (
@@ -437,8 +384,87 @@ function VersusRace({ gameId, game, race }) {
               )}
             </Paper>
           )}
-        </Stack>
-        <GameChatPanel gameId={gameId} height={{ xs: 240, md: 480 }} />
+        </Box>
+
+        <Box
+          component="aside"
+          aria-label="Race information"
+          sx={{
+            display: { xs: "contents", md: "flex" },
+            flexDirection: "column",
+            gap: 2,
+            minWidth: 0,
+            order: 1,
+          }}
+        >
+          <Paper sx={{ p: { xs: 1.5, md: 2 }, order: 0 }}>
+            <Stack
+              direction="row"
+              alignItems="baseline"
+              justifyContent="space-between"
+              gap={1}
+            >
+              <Typography variant="h6">Versus</Typography>
+              <Typography
+                variant="h4"
+                fontWeight={600}
+                data-testid="versus-timer"
+                aria-label="Elapsed time"
+                sx={{
+                  fontFamily: (theme) => theme.custom.typography.mono,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {now === null && !finished && !ended
+                  ? "—"
+                  : formatTime(elapsed)}
+              </Typography>
+            </Stack>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-testid="versus-status"
+              role="status"
+              sx={{ mt: 0.5 }}
+            >
+              {status}
+            </Typography>
+            {error && (
+              <Alert severity="warning" sx={{ mt: 1 }}>
+                {error}
+              </Alert>
+            )}
+          </Paper>
+          <Stack spacing={0.75} sx={{ order: 2, minWidth: 0 }}>
+            <RaceLeaderboard race={race} uid={uid} />
+            {racing && (
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+              >
+                <Typography variant="caption" color="text.secondary">
+                  {player.wrongCount}{" "}
+                  {player.wrongCount === 1 ? "wrong guess" : "wrong guesses"}
+                </Typography>
+                <Button
+                  size="small"
+                  color="inherit"
+                  disabled={submitting}
+                  onClick={() => setConfirmForfeit(true)}
+                >
+                  Forfeit
+                </Button>
+              </Stack>
+            )}
+          </Stack>
+          <Box sx={{ order: 3, minWidth: 0 }}>
+            <GameChatPanel
+              gameId={gameId}
+              height={{ xs: 240, md: 280, lg: 320 }}
+            />
+          </Box>
+        </Box>
       </Box>
       <Dialog open={confirmForfeit} onClose={() => setConfirmForfeit(false)}>
         <DialogTitle>Forfeit this race?</DialogTitle>

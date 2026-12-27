@@ -404,34 +404,137 @@ test(
             .click();
         }
       }
+      async function wholeBoardVisible(
+        page,
+        cards,
+        { horizontal = false, landscape = false } = {},
+      ) {
+        await page.waitForFunction(
+          ({ ids, horizontal, landscape }) => {
+            const board = document.querySelector(
+              '[data-testid="versus-board"]',
+            );
+            if (!board) return false;
+            const bounds = board.firstElementChild.getBoundingClientRect();
+            const rects = ids.map((id) => {
+              const card = board.querySelector(`[data-card="${id}"]`);
+              if (!card || getComputedStyle(card).visibility !== "visible")
+                return null;
+              return card.getBoundingClientRect();
+            });
+            if (rects.some((rect) => !rect)) return false;
+            const [first, second] = rects;
+            return (
+              bounds.top >= 0 &&
+              bounds.bottom <= window.innerHeight + 1 &&
+              bounds.left >= 0 &&
+              bounds.right <= window.innerWidth + 1 &&
+              (horizontal
+                ? first.height > first.width
+                : first.width > first.height) &&
+              (landscape
+                ? Math.abs(first.left - second.left) < 2 &&
+                  second.top > first.top
+                : Math.abs(first.top - second.top) < 2 &&
+                  second.left > first.left) &&
+              rects.every(
+                (rect) =>
+                  rect.width > 0 &&
+                  rect.height > 0 &&
+                  rect.left >= bounds.left - 1 &&
+                  rect.right <= bounds.right + 1 &&
+                  rect.top >= bounds.top - 1 &&
+                  rect.bottom <= bounds.bottom + 1,
+              )
+            );
+          },
+          { ids: cards, horizontal, landscape },
+        );
+      }
+      async function checkProgress(page, sets, remaining) {
+        const self = page
+          .getByTestId("versus-racer")
+          .filter({ hasText: "(You)" });
+        await self
+          .getByTestId("versus-sets-found")
+          .filter({ hasText: new RegExp(`^${sets}$`) })
+          .waitFor();
+        await self
+          .getByTestId("versus-cards-left")
+          .filter({ hasText: new RegExp(`^${remaining}$`) })
+          .waitFor();
+      }
       await Promise.all([ready(host, 0), ready(guest, 0)]);
-      const raceChat = await host.getByTestId("game-chat-panel").boundingBox();
-      const raceBoard = await host.getByTestId("versus-board").boundingBox();
-      assert.ok(
-        raceChat.x >= raceBoard.x + raceBoard.width,
-        "versus chat is to the right of the board",
-      );
-      await screenshot(host, "versus-desktop");
       const original = await readBoard(hostUid);
       assert.deepEqual(original, await readBoard(guestUid));
+      await host.setViewportSize({ width: 1280, height: 720 });
+      await wholeBoardVisible(host, original.cards);
+      const raceChat = await host.getByTestId("game-chat-panel").boundingBox();
+      const raceBoard = await host.getByTestId("versus-board").boundingBox();
+      const raceTimer = await host.getByTestId("versus-timer").boundingBox();
+      const raceStandings = await host
+        .getByTestId("versus-leaderboard")
+        .boundingBox();
+      assert.ok(
+        [raceChat, raceTimer, raceStandings].every(
+          (box) => box.x >= raceBoard.x + raceBoard.width,
+        ),
+        "versus timer, standings and chat are to the right of the board",
+      );
+      assert.equal(
+        await host
+          .getByTestId("versus-leaderboard")
+          .getByRole("progressbar")
+          .count(),
+        0,
+      );
+      await screenshot(host, "versus-desktop");
+      // Both orientation controls must remeasure the board, even when the
+      // window has not changed size. Restore the original keyboard layout.
+      for (const [key, horizontal, landscape] of [
+        [";", true, false],
+        ["'", true, true],
+        [";", false, true],
+        ["'", false, false],
+      ]) {
+        await host.keyboard.press(key);
+        await wholeBoardVisible(host, original.cards, {
+          horizontal,
+          landscape,
+        });
+      }
+      await guest.setViewportSize({ width: 390, height: 844 });
+      await wholeBoardVisible(guest, original.cards);
+      const mobileTimer = await guest.getByTestId("versus-timer").boundingBox();
+      const mobileBoard = await guest.getByTestId("versus-board").boundingBox();
+      const mobileStandings = await guest
+        .getByTestId("versus-leaderboard")
+        .boundingBox();
+      assert.ok(
+        mobileTimer.y < mobileBoard.y &&
+          mobileBoard.y + mobileBoard.height <= mobileStandings.y,
+        "mobile timer, board and standings appear in that order",
+      );
+      assert.equal(
+        await guest
+          .locator("body")
+          .evaluate((element) => element.scrollWidth <= window.innerWidth),
+        true,
+        "versus has no mobile horizontal overflow",
+      );
+      await screenshot(guest, "versus-mobile");
+      await guest.setViewportSize({ width: 1280, height: 720 });
+      await wholeBoardVisible(guest, original.cards);
       const cards = listSets(original.cards)[0];
 
       await clickCards(host, cards);
       await waitRevision(hostUid, 1);
       assert.equal((await currentPlayer(hostUid)).setsFound, 1);
       assert.deepEqual(await readBoard(guestUid), original);
-      await host
-        .getByTestId("versus-racer")
-        .filter({ hasText: "(You)" })
-        .filter({ hasText: /1 set · 78 cards left/ })
-        .waitFor();
+      await checkProgress(host, 1, 78);
       await host.reload();
       await ready(host, 1);
-      await host
-        .getByTestId("versus-racer")
-        .filter({ hasText: "(You)" })
-        .filter({ hasText: /1 set · 78 cards left/ })
-        .waitFor();
+      await checkProgress(host, 1, 78);
 
       // The guest may submit the exact same set, independently.
       await pressCards(guest, original.cards, cards);
@@ -444,6 +547,7 @@ test(
           if (player.status !== "racing") return;
           const board = await readBoard(uid);
           await ready(page, board.revision);
+          await wholeBoardVisible(page, board.cards);
           const answer = listSets(board.cards)[0];
           assert.ok(answer);
           await pressCards(page, board.cards, answer);

@@ -27,6 +27,7 @@ function Game({
   answer,
   lastSet,
   disabled = false,
+  maxBoardHeight,
 }) {
   const {
     keyboardLayout,
@@ -61,6 +62,14 @@ function Game({
 
   const rows = isLandscape ? 3 : Math.max(Math.ceil(numCards / 3), 4);
   const cols = isLandscape ? Math.max(Math.ceil(numCards / 3), 4) : 3;
+
+  // Cap the width by the height available for the current grid. The extra
+  // pixels account for cell rounding and the border; keep very small screens
+  // scrollable rather than squeezing the cards until they are unreadable.
+  const gridAspect = (cols / rows) * (isHorizontal ? 1 / 1.6 : 1.6);
+  const maxWidth = maxBoardHeight
+    ? `max(160px, calc((${maxBoardHeight} - ${2 * gamePadding + rows + 2}px) * ${gridAspect} + ${2 * gamePadding}px))`
+    : undefined;
 
   let cardWidth, cardHeight, gameHeight;
   if (!isHorizontal) {
@@ -212,6 +221,8 @@ function Game({
         position: "relative",
         overflow: "hidden",
         width: "100%",
+        maxWidth,
+        marginInline: maxWidth ? "auto" : undefined,
         height: gameHeight + (independent ? 0 : 19),
         transition: independent || reduceMotion ? "none" : "height 0.75s",
       }}
