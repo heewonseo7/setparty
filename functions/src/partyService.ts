@@ -1,6 +1,7 @@
 import { getDatabase } from "firebase-admin/database";
 import * as functions from "firebase-functions/v1";
 
+import { assertActiveAccount, gameHttps } from "./limits";
 import {
   PARTY_CONFIG,
   difficultyFeatures,
@@ -106,8 +107,9 @@ function liveRound(
 }
 
 /** Freeze room membership and settings before publishing the first board. */
-export const startParty = functions.https.onCall(async (data, context) => {
+export const startParty = gameHttps.onCall(async (data, context) => {
   const uid = requireUser(context);
+  await assertActiveAccount(uid);
   const gameId = requireGameId(data);
   const db = getDatabase();
   const roomRef = db.ref(`games/${gameId}`);
@@ -225,8 +227,9 @@ async function persistResolution(gameId: string, state: PartyState) {
 }
 
 /** Clients may request advancement; only the server can decide it is due. */
-export const advanceParty = functions.https.onCall(async (data, context) => {
+export const advanceParty = gameHttps.onCall(async (data, context) => {
   const uid = requireUser(context);
+  await assertActiveAccount(uid);
   const gameId = requireGameId(data);
   const round = data.round;
   const phase = data.phase;

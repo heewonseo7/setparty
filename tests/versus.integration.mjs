@@ -278,3 +278,112 @@ test(
     );
   },
 );
+
+test("moderation fields and legacy writes are protected", async () => {
+  const [host, guest] = clients;
+  const guestPath = `users/${guest.uid}`;
+  const guestRef = clientRef(guest, guestPath);
+  const profile = { name: "Guest", color: "blue" };
+  await set(guestRef, profile);
+  await deny(set(clientRef(guest, `${guestPath}/admin`), true));
+  await deny(set(clientRef(guest, `${guestPath}/banned`), 0));
+
+  // Only trusted server code can grant moderator status.
+  await db.ref(`users/${host.uid}`).set({
+    name: "Moderator",
+    color: "blue",
+    admin: true,
+  });
+  const until = Date.now() + 60_000;
+  await set(clientRef(host, `${guestPath}/banned`), until);
+  assert.equal(await read(`${guestPath}/banned`), until);
+  await deny(set(clientRef(guest, `${guestPath}/banned`), null));
+  await deny(set(guestRef, profile));
+  await deny(set(guestRef, null));
+  await deny(set(clientRef(host, `${guestPath}/admin`), true));
+  await assert.rejects(
+    guest.call("createGame", { gameId: "blocked-room", access: "private" }),
+    /suspended/,
+  );
+  const message = {
+    user: guest.uid,
+    message: "Hello",
+    time: serverTimestamp(),
+  };
+  await deny(set(clientRef(guest, "lobbyChat/banned-message"), message));
+  await deny(set(clientRef(guest, "chats/code-room/banned-message"), message));
+  await set(clientRef(host, `${guestPath}/banned`), null);
+  await set(clientRef(guest, "lobbyChat/allowed-message"), {
+    ...message,
+    time: serverTimestamp(),
+  });
+  await deny(set(clientRef(guest, "chats/missing-room/message"), message));
+
+  await createRoom("classic-security", [host], "normal");
+  const eventRef = clientRef(host, "gameData/classic-security/events/guess");
+  const guess = {
+    user: host.uid,
+    c1: "0000",
+    c2: "1111",
+    c3: "2222",
+    time: serverTimestamp(),
+  };
+  await deny(set(eventRef, guess));
+  await db.ref("games/classic-security/status").set("ingame");
+  await deny(set(eventRef, { ...guess, extra: "unexpected" }));
+  await set(eventRef, guess);
+  await db.ref("games/classic-security/status").set("done");
+  await deny(
+    set(clientRef(host, "gameData/classic-security/events/late"), guess),
+  );
+
+  // UltraSet is the one legacy mode that submits four cards.
+  await createRoom("ultra-security", [host], "ultraset");
+  await db.ref("games/ultra-security/status").set("ingame");
+  const ultraRef = clientRef(host, "gameData/ultra-security/events/guess");
+  await deny(set(ultraRef, guess));
+  await deny(set(ultraRef, { ...guess, c4: "9999" }));
+  await set(ultraRef, { ...guess, c4: "0011" });
+
+  await createRoom("party-security", [host], "party");
+  await deny(get(clientRef(host, "gameData/party-security")));
+});
+
+test("room creation quota is private, concurrent, and counts both access modes", async () => {
+  const [host] = clients;
+  const path = `gameCreationAttempts/${host.uid}`;
+  const expiresAt = Date.now() + 60_000;
+  await db.ref(path).set({ count: 23, publicCount: 0, expiresAt });
+  await deny(get(clientRef(host, path)));
+  await deny(set(clientRef(host, path), null));
+  const results = await Promise.allSettled(
+    ["private", "public", "private"].map((access, i) =>
+      host.call("createGame", { gameId: `quota-${i}`, access }),
+    ),
+  );
+  assert.equal(
+    results.filter((result) => result.status === "fulfilled").length,
+    1,
+  );
+  for (const result of results) {
+    if (result.status === "rejected") {
+      assert.match(result.reason.message, /Too many rooms/);
+    }
+  }
+  assert.equal((await read(path)).count, 24);
+
+  await db.ref(path).set({ count: 8, publicCount: 8, expiresAt });
+  await assert.rejects(
+    host.call("createGame", { gameId: "quota-public", access: "public" }),
+    /Too many rooms/,
+  );
+  await host.call("createGame", { gameId: "quota-private", access: "private" });
+  await db
+    .ref(path)
+    .child("expiresAt")
+    .set(Date.now() - 1);
+  await host.call("createGame", { gameId: "quota-reset", access: "public" });
+  const reset = await read(path);
+  assert.equal(reset.count, 1);
+  assert.equal(reset.publicCount, 1);
+});

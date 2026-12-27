@@ -2,6 +2,7 @@ import { getDatabase } from "firebase-admin/database";
 import * as functions from "firebase-functions/v1";
 import { randomInt } from "node:crypto";
 
+import { gameHttps } from "./limits";
 import { PARTY_CONFIG } from "./party";
 import { VERSUS_CONFIG } from "./versus";
 
@@ -50,7 +51,7 @@ export async function releaseRoomCode(reservation: Reservation) {
     );
 }
 
-export const resolveRoomCode = functions.https.onCall(async (data, context) => {
+export const resolveRoomCode = gameHttps.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
@@ -143,7 +144,11 @@ export const resolveRoomCode = functions.https.onCall(async (data, context) => {
 /** Bound each cleanup batch and recheck expiry in case a code was reallocated. */
 export async function pruneRoomCodes(now = Date.now()) {
   const db = getDatabase();
-  for (const path of ["roomCodes", "roomCodeAttempts"]) {
+  for (const path of [
+    "roomCodes",
+    "roomCodeAttempts",
+    "gameCreationAttempts",
+  ]) {
     const expired = await db
       .ref(path)
       .orderByChild("expiresAt")

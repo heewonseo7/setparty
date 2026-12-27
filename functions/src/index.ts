@@ -5,6 +5,7 @@ import * as functions from "firebase-functions/v1";
 import PQueue from "p-queue";
 
 import { GameMode, findSet, generateDeck, replayEvents } from "./game";
+import { assertActiveAccount, consumeRoomCreation, gameHttps } from "./limits";
 import { pruneRoomCodes, releaseRoomCode, reserveRoomCode } from "./roomCodes";
 import { gzip } from "./utils";
 
@@ -19,7 +20,6 @@ initializeApp(); // Sets the default Firebase app.
 const SERVER_VALUE_TIMESTAMP = { ".sv": "timestamp" };
 
 const MAX_GAME_ID_LENGTH = 64;
-const MAX_UNFINISHED_GAMES_PER_HOUR = 4;
 
 // Rating system parameters.
 const SCALING_FACTOR = 800;
@@ -31,12 +31,13 @@ type TransactionResult = {
 };
 
 /** Ends the game with the correct time and updates ratings */
-export const finishGame = functions.https.onCall(async (data, context) => {
-  const gameId = data.gameId;
+export const finishGame = gameHttps.onCall(async (data, context) => {
+  const gameId = data?.gameId;
   if (
     !(typeof gameId === "string") ||
     gameId.length === 0 ||
-    gameId.length > MAX_GAME_ID_LENGTH
+    gameId.length > MAX_GAME_ID_LENGTH ||
+    !/^[a-zA-Z0-9_-]+$/.test(gameId)
   ) {
     throw new functions.https.HttpsError(
       "invalid-argument",
@@ -51,6 +52,7 @@ export const finishGame = functions.https.onCall(async (data, context) => {
     );
   }
 
+  await assertActiveAccount(context.auth.uid);
   const gameData = await getDatabase().ref(`gameData/${gameId}`).once("value");
   const gameSnap = await getDatabase().ref(`games/${gameId}`).once("value");
   if (!gameSnap.exists()) {
@@ -207,12 +209,12 @@ export const finishGame = functions.https.onCall(async (data, context) => {
 });
 
 /** Create a new game in the database */
-export const createGame = functions.https.onCall(async (data, context) => {
-  const gameId = data.gameId;
-  const access = data.access || "public";
-  const mode = data.mode || "normal";
-  const enableHint = data.enableHint || false;
-  const partySpeed = data.partySpeed ?? "normal";
+export const createGame = gameHttps.onCall(async (data, context) => {
+  const gameId = data?.gameId;
+  const access = data?.access ?? "public";
+  const mode = data?.mode ?? "normal";
+  const enableHint = data?.enableHint ?? false;
+  const partySpeed = data?.partySpeed ?? "normal";
 
   if (
     !(typeof gameId === "string") ||
@@ -262,36 +264,14 @@ export const createGame = functions.https.onCall(async (data, context) => {
 
   const userId = context.auth.uid;
 
-  const oneHourAgo = Date.now() - 3600 * 1000;
-  const recentGameIds = await getDatabase()
-    .ref(`userGames/${userId}`)
-    .orderByValue()
-    .startAt(oneHourAgo)
-    .once("value");
-
-  const recentGames = await Promise.all(
-    Object.keys(recentGameIds.val() || {}).map((recentGameId) =>
-      getDatabase().ref(`games/${recentGameId}`).once("value"),
-    ),
-  );
-
-  let unfinishedGames = 0;
-  for (const snap of recentGames) {
-    if (
-      snap.child("host").val() === userId &&
-      snap.child("status").val() !== "done" &&
-      snap.child("access").val() === "public"
-    ) {
-      ++unfinishedGames;
-    }
-  }
-
-  if (unfinishedGames >= MAX_UNFINISHED_GAMES_PER_HOUR && access === "public") {
+  if (typeof enableHint !== "boolean") {
     throw new functions.https.HttpsError(
-      "resource-exhausted",
-      "Too many unfinished public games were recently created.",
+      "invalid-argument",
+      "Invalid hint setting.",
     );
   }
+  await assertActiveAccount(userId);
+  await consumeRoomCreation(userId, access);
 
   const reservation = await reserveRoomCode(gameId);
   const gameRef = getDatabase().ref(`games/${gameId}`);
@@ -351,8 +331,9 @@ export const createGame = functions.https.onCall(async (data, context) => {
 });
 
 /** Periodically remove stale user connections */
-export const clearConnections = functions.pubsub
-  .schedule("every 1 minutes")
+export const clearConnections = functions
+  .runWith({ maxInstances: 1 })
+  .pubsub.schedule("every 1 minutes")
   .onRun(async (context) => {
     const onlineUsers = await getDatabase()
       .ref("users")
@@ -425,7 +406,7 @@ async function restoreGameState(gameId: string): Promise<boolean> {
 }
 
 /** Try to fetch a game state that's not present, restoring if needed. */
-export const fetchStaleGame = functions.https.onCall(async (data, context) => {
+export const fetchStaleGame = gameHttps.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "failed-precondition",
@@ -433,11 +414,12 @@ export const fetchStaleGame = functions.https.onCall(async (data, context) => {
     );
   }
 
-  const gameId = data.gameId;
+  const gameId = data?.gameId;
   if (
     !(typeof gameId === "string") ||
     gameId.length === 0 ||
-    gameId.length > MAX_GAME_ID_LENGTH
+    gameId.length > MAX_GAME_ID_LENGTH ||
+    !/^[a-zA-Z0-9_-]+$/.test(gameId)
   ) {
     throw new functions.https.HttpsError(
       "invalid-argument",
@@ -445,6 +427,7 @@ export const fetchStaleGame = functions.https.onCall(async (data, context) => {
     );
   }
 
+  await assertActiveAccount(context.auth.uid);
   if (
     ["party", "versus"].includes(
       (await getDatabase().ref(`games/${gameId}/mode`).once("value")).val(),
@@ -463,7 +446,7 @@ export const fetchStaleGame = functions.https.onCall(async (data, context) => {
 
 /** Archive stale game states to GCS for cost savings. */
 export const archiveStaleGames = functions
-  .runWith({ timeoutSeconds: 540, memory: "2GB" })
+  .runWith({ timeoutSeconds: 540, memory: "2GB", maxInstances: 1 })
   .pubsub.schedule("every 1 hours")
   .onRun(async (context) => {
     const cutoff = Date.now() - 14 * 86400 * 1000; // 14 days ago

@@ -2,6 +2,7 @@ import { getDatabase } from "firebase-admin/database";
 import * as functions from "firebase-functions/v1";
 
 import { generateDeck } from "./game";
+import { assertActiveAccount, gameHttps } from "./limits";
 import { VERSUS_CONFIG, applyVersusAction, createVersusState } from "./versus";
 import type { VersusAction, VersusOutcome, VersusState } from "./versus";
 
@@ -39,8 +40,9 @@ function waitingRoom(room: Room | null, uid: string) {
   );
 }
 
-export const startVersus = functions.https.onCall(async (data, context) => {
+export const startVersus = gameHttps.onCall(async (data, context) => {
   const { gameId, uid } = identity(data, context);
+  await assertActiveAccount(uid);
   const db = getDatabase();
   const roomRef = db.ref(`games/${gameId}`);
   const raceRef = db.ref(`versus/${gameId}`);
@@ -138,8 +140,9 @@ function actionFrom(data: any): VersusAction | "sync" {
 }
 
 /** Every guess is validated in a transaction; only summary and own board are readable. */
-export const playVersus = functions.https.onCall(async (data, context) => {
+export const playVersus = gameHttps.onCall(async (data, context) => {
   const { gameId, uid } = identity(data, context);
+  await assertActiveAccount(uid);
   const action = actionFrom(data);
   const db = getDatabase();
   const ref = db.ref(`versus/${gameId}`);

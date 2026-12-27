@@ -36,7 +36,11 @@ map the `primary` target to the production database instance:
 firebase target:apply database primary DATABASE_INSTANCE --project PROJECT_ID
 ```
 
-Run `npm run build`.
+Run `npm run build`. Provision the default Cloud Storage bucket for the game
+archive and configure billing alerts before deploying. Callable functions are
+limited to 20 instances each; room creation is limited to 24 attempts per
+account per hour (up to 8 public rooms). These limits are not spending caps. The
+`demo-setparty` project remains the default for local development.
 
 ## License
 
