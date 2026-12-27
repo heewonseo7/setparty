@@ -489,6 +489,35 @@ test(
         0,
       );
       await screenshot(host, "versus-desktop");
+
+      // Chat is available without occupying a large panel during a race.
+      const hostChat = host.getByTestId("game-chat-panel");
+      const guestChat = guest.getByTestId("game-chat-panel");
+      const hostToggle = hostChat.getByRole("button", { name: "Game chat" });
+      const guestToggle = guestChat.getByRole("button", { name: "Game chat" });
+      const hostInput = hostChat.getByRole("textbox", { name: "Chat message" });
+      const guestInput = guestChat.getByRole("textbox", {
+        name: "Chat message",
+      });
+      assert.equal(await hostToggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await guestToggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await hostInput.count(), 0);
+      assert.ok(raceChat.height < 80, "collapsed chat takes only one row");
+      await hostToggle.click();
+      await hostInput.waitFor();
+      assert.equal(await hostToggle.getAttribute("aria-expanded"), "true");
+      await hostInput.fill("Good luck!");
+      await hostToggle.click();
+      assert.equal(await hostInput.count(), 0);
+      await hostToggle.click();
+      assert.equal(await hostInput.inputValue(), "Good luck!");
+      await hostInput.press("Enter");
+      await guestToggle.click();
+      await guestInput.waitFor();
+      await guestChat.getByText("Good luck!").waitFor();
+      await Promise.all([hostToggle.click(), guestToggle.click()]);
+      await wholeBoardVisible(host, original.cards);
+
       // Both orientation controls must remeasure the board, even when the
       // window has not changed size. Restore the original keyboard layout.
       for (const [key, horizontal, landscape] of [
@@ -531,6 +560,8 @@ test(
       await waitRevision(hostUid, 1);
       assert.equal((await currentPlayer(hostUid)).setsFound, 1);
       assert.deepEqual(await readBoard(guestUid), original);
+      await ready(host, 1);
+      await wholeBoardVisible(host, (await readBoard(hostUid)).cards);
       await checkProgress(host, 1, 78);
       await host.reload();
       await ready(host, 1);
@@ -562,11 +593,14 @@ test(
         .filter({ hasText: "You won!" })
         .waitFor();
       assert.equal((await read(racePath)).phase, "live");
+      await hostInput.waitFor();
+      assert.equal(await guestInput.count(), 0);
       await solve(guest, guestUid);
       await guest
         .getByTestId("versus-status")
         .filter({ hasText: "You finished in #2" })
         .waitFor();
+      await guestInput.waitFor();
       const race = await read(racePath);
       assert.equal(race.winner, hostUid);
       assert.equal(race.phase, "done");

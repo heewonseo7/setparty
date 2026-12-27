@@ -461,6 +461,7 @@ function VersusRace({ gameId, game, race }) {
           <Box sx={{ order: 3, minWidth: 0 }}>
             <GameChatPanel
               gameId={gameId}
+              playing={racing}
               height={{ xs: 240, md: 280, lg: 320 }}
             />
           </Box>

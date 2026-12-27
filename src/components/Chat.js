@@ -65,6 +65,8 @@ function Chat({
   gameMode,
   startedAt,
   waitingRoom = false,
+  showHeader = true,
+  visible = true,
 }) {
   const user = useContext(UserContext);
   const classes = useStyles();
@@ -78,10 +80,16 @@ function Chat({
   useEffect(() => {
     return autoscroll(chatEl.current);
   }, []);
+  useEffect(() => {
+    if (visible) chatEl.current.scrollTop = chatEl.current.scrollHeight;
+  }, [visible]);
 
   const [input, setInput] = useState("");
   const [menuOpenIdx, setMenuOpenIdx] = useState(null);
   const [chatHidden, setChatHidden] = useStorage("chat-hidden", "no");
+  // A panel opened explicitly during a race should display messages, without
+  // changing the user's legacy hide-messages preference for other screens.
+  const messagesHidden = showHeader && chatHidden === "yes";
 
   const databasePath = gameId ? `chats/${gameId}` : "lobbyChat";
   const messagesQuery = useMemo(
@@ -172,22 +180,22 @@ function Chat({
       className={classes.chatPanel}
       style={{ flexGrow: 1, overflowY: "hidden" }}
     >
-      <Subheading className={classes.chatHeader} onClick={toggleChat}>
-        {title} {chatHidden === "yes" && "(Hidden)"}
-      </Subheading>
+      {showHeader && (
+        <Subheading className={classes.chatHeader} onClick={toggleChat}>
+          {title} {messagesHidden && "(Hidden)"}
+        </Subheading>
+      )}
       <Scrollbox className={classes.chat} ref={chatEl}>
-        {waitingRoom &&
-          chatHidden !== "yes" &&
-          Object.keys(items).length === 0 && (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              align="center"
-              sx={{ mt: 3 }}
-            >
-              No messages yet.
-            </Typography>
-          )}
+        {waitingRoom && !messagesHidden && Object.keys(items).length === 0 && (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            align="center"
+            sx={{ mt: 3 }}
+          >
+            No messages yet.
+          </Typography>
+        )}
         {Object.entries(items)
           .sort(([, a], [, b]) => a.time - b.time)
           .map(([key, item]) =>
@@ -199,7 +207,7 @@ function Chat({
                 startedAt={startedAt}
               />
             ) : (
-              chatHidden !== "yes" && (
+              !messagesHidden && (
                 <div
                   key={key}
                   style={{ display: "flex", flexDirection: "row" }}

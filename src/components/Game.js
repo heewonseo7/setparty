@@ -16,6 +16,7 @@ import { generateCards, standardLayouts } from "../util";
 
 const gamePadding = 8;
 const cardArray = generateCards();
+const snapTransform = (key) => key === "transform";
 
 function Game({
   deck,
@@ -152,6 +153,11 @@ function Game({
   }
 
   const rotateAmount = isHorizontal ? "90deg" : "0deg";
+  const versus = gameMode === "versus";
+  // In a race, the hit targets and card sizes must agree with their positions
+  // immediately. Fade new cards into their slots instead of sweeping them
+  // across the board or animating through an intermediate resized layout.
+  const immediate = reduceMotion || (versus && snapTransform);
 
   const springProps = useSprings(
     cardArray.length,
@@ -160,9 +166,13 @@ function Game({
         transform: `translate(${cards[c].positionX}px, ${cards[c].positionY}px) rotate(${rotateAmount})`,
         opacity: cards[c].opacity,
       },
-      immediate: reduceMotion,
+      immediate,
       // Keep timed boards snappy without changing their server deadlines.
-      config: independent ? { duration: 180 } : { tension: 64, friction: 14 },
+      config: versus
+        ? { duration: 120 }
+        : independent
+          ? { duration: 180 }
+          : { tension: 64, friction: 14 },
     })),
   );
 
