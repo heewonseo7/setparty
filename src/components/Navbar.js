@@ -4,6 +4,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import AppBar from "@mui/material/AppBar";
+import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
@@ -13,6 +14,7 @@ import Toolbar from "@mui/material/Toolbar";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useContext, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import useSound from "use-sound";
 
 import layoutSfx from "../assets/layoutChangeSound.mp3";
@@ -34,6 +36,8 @@ function Navbar({
   handleCustomColors,
 }) {
   const user = useContext(UserContext);
+  const isHome = useLocation().pathname === "/";
+  const navigate = useNavigate();
   const settings = useContext(SettingsContext);
   const [playLayout] = useSound(layoutSfx);
   const [anchorEl, setAnchorEl] = useState(null);
@@ -73,15 +77,60 @@ function Navbar({
 
   return (
     <AppBar position="relative" color="transparent" elevation={0}>
-      <Toolbar variant="dense">
-        <Typography variant="h6" style={{ flexGrow: 1, whiteSpace: "nowrap" }}>
-          <InternalLink underline="none" color="inherit" to="/">
-            setparty
-          </InternalLink>
-        </Typography>
+      <Toolbar
+        variant="dense"
+        sx={{
+          gap: { xs: 0.75, sm: 1.5 },
+          minHeight: 64,
+          "& > .MuiIconButton-root": {
+            border: "1.4px solid",
+            borderColor: (theme) => theme.custom.controls.border,
+            borderRadius: "3px",
+            color: (theme) => theme.custom.controls.text,
+            bgcolor: (theme) => theme.custom.controls.background,
+            p: { xs: 0.6, sm: 0.7 },
+            boxShadow: (theme) => `0 2px 0 ${theme.custom.controls.border}`,
+            "&:hover": { bgcolor: (theme) => theme.custom.controls.hover },
+            "&:active": { transform: "translateY(2px)", boxShadow: "none" },
+          },
+        }}
+      >
+        {isHome ? (
+          <Box sx={{ flexGrow: 1 }} />
+        ) : (
+          <Typography
+            variant="h6"
+            component="div"
+            sx={{
+              flexGrow: 1,
+              whiteSpace: "nowrap",
+              fontWeight: 600,
+              letterSpacing: "0.01em",
+            }}
+          >
+            <InternalLink
+              underline="none"
+              color="inherit"
+              to="/"
+              aria-label="setparty home"
+            >
+              <Box
+                component="span"
+                sx={{
+                  fontFamily: (theme) => theme.custom.typography.sans,
+                  fontSize: "1.35rem",
+                  fontWeight: 600,
+                  letterSpacing: "0.01em",
+                }}
+              >
+                set party
+              </Box>
+            </InternalLink>
+          </Typography>
+        )}
         <Typography
           variant="subtitle1"
-          style={{ marginLeft: "2em", marginRight: 8, minWidth: 0 }}
+          sx={{ ml: { xs: 1, sm: 2 }, mr: { xs: 1, sm: 2 }, minWidth: 0 }}
         >
           <InternalLink underline="none" to={`/profile/${user.id}`}>
             <User
@@ -95,7 +144,12 @@ function Navbar({
             />
           </InternalLink>
         </Typography>
-        <IconButton color="inherit" onClick={handleChangeVolume} size="large">
+        <IconButton
+          aria-label={settings.volume === "on" ? "Mute sound" : "Unmute sound"}
+          color="inherit"
+          onClick={handleChangeVolume}
+          size="medium"
+        >
           {settings.volume === "on" ? (
             <Tooltip title="Mute">
               <VolumeUpIcon />
@@ -106,7 +160,12 @@ function Navbar({
             </Tooltip>
           )}
         </IconButton>
-        <IconButton color="inherit" onClick={handleChangeTheme} size="large">
+        <IconButton
+          aria-label="Toggle color theme"
+          color="inherit"
+          onClick={handleChangeTheme}
+          size="medium"
+        >
           {themeType === "light" ? (
             <Tooltip title="Dark theme">
               <Brightness4Icon />
@@ -117,7 +176,12 @@ function Navbar({
             </Tooltip>
           )}
         </IconButton>
-        <IconButton color="inherit" onClick={handleMenu} size="large">
+        <IconButton
+          aria-label="Settings"
+          color="inherit"
+          onClick={handleMenu}
+          size="medium"
+        >
           <Tooltip title="Settings">
             <SettingsIcon />
           </Tooltip>
@@ -152,6 +216,23 @@ function Navbar({
             </Typography>
           )}
           <Divider style={{ margin: "8px 0" }} />
+          {isHome &&
+            [
+              { panel: "public", label: "Public games" },
+              { panel: "history", label: "Your games" },
+              { panel: "chat", label: "Lobby chat" },
+            ].map(({ panel, label }) => (
+              <MenuItem
+                key={panel}
+                onClick={() => {
+                  handleCloseMenu();
+                  navigate(`/?panel=${panel}`);
+                }}
+              >
+                {label}
+              </MenuItem>
+            ))}
+          {isHome && <Divider />}
           <MenuItem
             onClick={() => {
               setChangeName(true);

@@ -120,7 +120,7 @@ test(
 
     try {
       await host.goto(url);
-      await host.getByRole("button", { name: "New private game" }).click();
+      await host.getByRole("button", { name: "Create room" }).click();
       await host.waitForURL("**/room/*");
       const gameId = new URL(host.url()).pathname.split("/").at(-1);
       await host
@@ -149,6 +149,13 @@ test(
       );
       await start.click();
       await Promise.all(pages.map((page) => page.waitForURL("**/game/*")));
+      await host.getByTestId("party-board").waitFor();
+      const chat = await host.getByTestId("game-chat-panel").boundingBox();
+      const board = await host.getByTestId("party-board").boundingBox();
+      assert.ok(
+        chat.x >= board.x + board.width,
+        "party chat remains on the right",
+      );
 
       const partyPath = `parties/${gameId}`;
       const room = await read(`games/${gameId}`);

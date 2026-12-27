@@ -21,6 +21,7 @@ export const authProvider = new firebase.auth.GoogleAuthProvider();
 
 const functions = firebase.functions();
 export const createGame = functions.httpsCallable("createGame");
+export const resolveRoomCode = functions.httpsCallable("resolveRoomCode");
 export const finishGame = functions.httpsCallable("finishGame");
 export const playVersus = functions.httpsCallable("playVersus");
 export const startVersus = functions.httpsCallable("startVersus");

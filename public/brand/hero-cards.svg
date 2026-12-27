@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 575" fill="none">
+  <title>Set cards with three highlighted cards forming a set</title>
+  <defs>
+    <path id="squiggle" d="m67.892902,12.746785c43.231313,-6.717223 107.352741,6.609823 121.028973,58.746408c13.676233,52.136585 -44.848649,161.467192 -45.07116,204.650732c4.566246,56.959708 83.805481,87.929227 22.329944,105.806022c-61.475536,17.876795 -126.122496,-1.855045 -143.73294,-41.933823c-17.610444,-40.07878 49.274638,-120.109409 46.14822,-188.091997c-3.126418,-67.982588 -21.873669,-70.257464 -49.613153,-80.177084c-27.739485,-9.919618 5.678801,-52.283035 48.910115,-59.000258z"/>
+    <path id="oval" d="m11.49999,95.866646c0,-44.557076 37.442923,-81.999998 82.000002,-81.999998l12.000015,0c44.557076,0 81.999992,37.442923 81.999992,81.999998l0,206.133354c0,44.557098 -37.442917,82 -81.999992,82l-12.000015,0c-44.557079,0 -82.000002,-37.442902 -82.000002,-82l0,-206.133354z"/>
+    <path id="diamond" d="m98.544521,10.311863l-87.830189,189.330815l88.201143,189.644391l88.942329,-190.362741l-89.313283,-188.612465z"/>
+    <pattern id="stripe-purple" width="2" height="20" patternUnits="userSpaceOnUse">
+      <rect width="2" height="8" fill="#800080"/>
+    </pattern>
+    <pattern id="stripe-green" width="2" height="20" patternUnits="userSpaceOnUse">
+      <rect width="2" height="8" fill="#008002"/>
+    </pattern>
+    <pattern id="stripe-red" width="2" height="20" patternUnits="userSpaceOnUse">
+      <rect width="2" height="8" fill="#ff0101"/>
+    </pattern>
+    <rect id="card" x="-81" y="-50.625" width="162" height="101.25" rx="6"/>
+  </defs>
+  <g transform="rotate(-10 325 287.5)">
+    <g data-card="2101" data-selected="false" transform="translate(145 103)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#oval" transform="translate(-38.27 -35.44) scale(0.17719)" fill="#ff0101" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#oval" transform="translate(2.84 -35.44) scale(0.17719)" fill="#ff0101" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="1002" data-selected="false" transform="translate(325 103)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#squiggle" transform="translate(-58.83 -35.44) scale(0.17719)" fill="#008002" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#squiggle" transform="translate(-17.72 -35.44) scale(0.17719)" fill="#008002" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#squiggle" transform="translate(23.39 -35.44) scale(0.17719)" fill="#008002" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="0120" data-selected="false" transform="translate(505 103)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#oval" transform="translate(-17.72 -35.44) scale(0.17719)" fill="url(#stripe-purple)" stroke="#800080" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="0000" data-selected="true" transform="translate(145 222)" opacity="1">
+      <use href="#card" transform="translate(3 4)" fill="#69717c"/>
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#squiggle" transform="translate(-17.72 -35.44) scale(0.17719)" fill="#800080" stroke="#800080" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="2010" data-selected="false" transform="translate(325 225)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#squiggle" transform="translate(-17.72 -35.44) scale(0.17719)" fill="none" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="1021" data-selected="false" transform="translate(505 225)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#squiggle" transform="translate(-38.27 -35.44) scale(0.17719)" fill="url(#stripe-green)" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#squiggle" transform="translate(2.84 -35.44) scale(0.17719)" fill="url(#stripe-green)" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="1200" data-selected="false" transform="translate(145 347)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#diamond" transform="translate(-17.72 -35.44) scale(0.17719)" fill="#008002" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="1111" data-selected="true" transform="translate(325 344)" opacity="1">
+      <use href="#card" transform="translate(3 4)" fill="#69717c"/>
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#oval" transform="translate(-38.27 -35.44) scale(0.17719)" fill="none" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#oval" transform="translate(2.84 -35.44) scale(0.17719)" fill="none" stroke="#008002" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="0221" data-selected="false" transform="translate(505 347)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#diamond" transform="translate(-38.27 -35.44) scale(0.17719)" fill="url(#stripe-purple)" stroke="#800080" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#diamond" transform="translate(2.84 -35.44) scale(0.17719)" fill="url(#stripe-purple)" stroke="#800080" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="2112" data-selected="false" transform="translate(505 469)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#oval" transform="translate(-58.83 -35.44) scale(0.17719)" fill="none" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#oval" transform="translate(-17.72 -35.44) scale(0.17719)" fill="none" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#oval" transform="translate(23.39 -35.44) scale(0.17719)" fill="none" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="0012" data-selected="false" transform="translate(325 469)" opacity="0.3">
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#squiggle" transform="translate(-58.83 -35.44) scale(0.17719)" fill="none" stroke="#800080" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#squiggle" transform="translate(-17.72 -35.44) scale(0.17719)" fill="none" stroke="#800080" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#squiggle" transform="translate(23.39 -35.44) scale(0.17719)" fill="none" stroke="#800080" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+    <g data-card="2222" data-selected="true" transform="translate(145 466)" opacity="1">
+      <use href="#card" transform="translate(3 4)" fill="#69717c"/>
+      <use href="#card" fill="#fff" stroke="#69717c" stroke-width="2.4"/>
+      <use href="#diamond" transform="translate(-58.83 -35.44) scale(0.17719)" fill="url(#stripe-red)" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#diamond" transform="translate(-17.72 -35.44) scale(0.17719)" fill="url(#stripe-red)" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+      <use href="#diamond" transform="translate(23.39 -35.44) scale(0.17719)" fill="url(#stripe-red)" stroke="#ff0101" stroke-width="18" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

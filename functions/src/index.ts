@@ -5,9 +5,11 @@ import * as functions from "firebase-functions/v1";
 import PQueue from "p-queue";
 
 import { GameMode, findSet, generateDeck, replayEvents } from "./game";
+import { pruneRoomCodes, releaseRoomCode, reserveRoomCode } from "./roomCodes";
 import { gzip } from "./utils";
 
 export { advanceParty, startParty } from "./partyService";
+export { resolveRoomCode } from "./roomCodes";
 export { playVersus, startVersus } from "./versusService";
 
 initializeApp(); // Sets the default Firebase app.
@@ -284,20 +286,21 @@ export const createGame = functions.https.onCall(async (data, context) => {
     }
   }
 
+  if (unfinishedGames >= MAX_UNFINISHED_GAMES_PER_HOUR && access === "public") {
+    throw new functions.https.HttpsError(
+      "resource-exhausted",
+      "Too many unfinished public games were recently created.",
+    );
+  }
+
+  const reservation = await reserveRoomCode(gameId);
   const gameRef = getDatabase().ref(`games/${gameId}`);
   const { committed, snapshot } = await gameRef.transaction((currentData) => {
     if (currentData === null) {
-      if (
-        unfinishedGames >= MAX_UNFINISHED_GAMES_PER_HOUR &&
-        access === "public"
-      ) {
-        throw new functions.https.HttpsError(
-          "resource-exhausted",
-          "Too many unfinished public games were recently created.",
-        );
-      }
       return {
         host: userId,
+        roomCode: reservation.code,
+        roomCodeExpiresAt: reservation.expiresAt,
         createdAt: SERVER_VALUE_TIMESTAMP,
         status: "waiting",
         access,
@@ -310,6 +313,7 @@ export const createGame = functions.https.onCall(async (data, context) => {
     }
   });
   if (!committed) {
+    await releaseRoomCode(reservation);
     throw new functions.https.HttpsError(
       "already-exists",
       "The requested `gameId` already exists.",
@@ -366,6 +370,7 @@ export const clearConnections = functions.pubsub
     });
     actions.push(getDatabase().ref("stats/onlineUsers").set(numUsers));
     await Promise.all(actions);
+    await pruneRoomCodes();
   });
 
 /**

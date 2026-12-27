@@ -1,163 +1,219 @@
 import { grey, red } from "@mui/material/colors";
 import { createTheme } from "@mui/material/styles";
 
-export const darkTheme = createTheme({
-  palette: {
-    mode: "dark",
-    primary: {
-      light: "#c5cae9",
-      main: "#8c9eff",
-      dark: "#536dfe",
-    },
-    secondary: {
-      light: "#ff80ac",
-      main: "#ff4284",
-      dark: "#c51162",
-    },
-    grey: {
-      main: grey[300],
-      dark: grey[400],
-      contrastText: "rgba(0, 0, 0, 0.87)",
-    },
-    action: {
-      hover: "#363636",
-    },
-    background: {
-      panel: "#303030",
-      paper: "#262626",
-      default: "#161616",
-    },
-    success: {
-      light: "#81c784",
-      main: "#a5d6a7",
-      dark: "#82c483",
-    },
-  },
-  breakpoints: {
-    values: {
-      xs: 0,
-      sm: 600,
-      md: 960,
-      lg: 1280,
-      xl: 1920,
-    },
-  },
-  components: {
-    MuiInput: {
-      styleOverrides: {
-        root: {
-          color: "#fff",
-          caretColor: "#fff",
-          backgroundColor: "#262626",
-        },
-      },
-    },
-    MuiPaper: {
-      // https://mui.com/material-ui/migration/v5-component-changes/#change-dark-mode-background-opacity
-      styleOverrides: { root: { backgroundImage: "unset" } },
-    },
-    MuiTab: {
-      styleOverrides: {
-        root: {
-          padding: "6px 12px", // Match v4 default padding
-          lineHeight: "24.5px",
-        },
-      },
-    },
-  },
-  custom: {
-    pie: {
-      noGames: "rgba(0, 0, 0, 0.12)",
-    },
-    setCard: {
-      purple: "#ff47ff",
-      green: "#00b803",
-      red: "#ffb047",
-      background: "#404040",
-    },
-    alarm: red[700],
-    profileTable: {
-      row: "#282828",
-    },
-    setFoundEntry: "rgba(130, 170, 100, 0.15)",
-  },
-});
+export const typographyTokens = {
+  display: 'Georgia, "Times New Roman", serif',
+  sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+};
 
-export const lightTheme = createTheme({
-  palette: {
-    mode: "light",
-    // These values are ported from the default theme in Material UI v4 for
-    // compatibility with the original site after upgrading to MUI 5.
-    primary: {
-      light: "#7986cb",
-      main: "#3f51b5",
-      dark: "#303f9f",
-      contrastText: "#fff",
-    },
-    secondary: {
-      light: "#ff4081",
-      main: "#f50057",
-      dark: "#c51162",
-      contrastText: "#fff",
-    },
-    grey: {
-      main: grey[300],
-      dark: grey[400],
-      contrastText: "rgba(0, 0, 0, 0.87)",
-    },
-    background: {
-      panel: "#fafafa",
-      paper: "#fff",
-      default: "#fafafa",
-    },
-    success: {
-      light: "#81c784",
-      main: "#4caf50",
-      dark: "#388e3c",
-    },
+// Preserve the original card palette and the user's saved card-color overrides.
+const cardColors = {
+  light: {
+    purple: "#800080",
+    green: "#008002",
+    red: "#ff0101",
+    background: "#fff",
   },
+  dark: {
+    purple: "#ff47ff",
+    green: "#00b803",
+    red: "#ffb047",
+    background: "#404040",
+  },
+};
+
+const common = {
+  shape: { borderRadius: 3 },
   breakpoints: {
-    values: {
-      xs: 0,
-      sm: 600,
-      md: 960,
-      lg: 1280,
-      xl: 1920,
-    },
+    values: { xs: 0, sm: 600, md: 960, lg: 1280, xl: 1920 },
   },
-  components: {
-    MuiInput: {
-      styleOverrides: {
-        root: {
-          color: "black",
-          caretColor: "black",
-          backgroundColor: "#fff",
+  typography: {
+    fontFamily: typographyTokens.sans,
+    fontWeightRegular: 400,
+    fontWeightMedium: 600,
+    fontWeightBold: 700,
+    h1: {
+      fontFamily: typographyTokens.display,
+      fontSize: "clamp(2.25rem, 4vw, 3.5rem)",
+      fontWeight: 700,
+      letterSpacing: "-0.045em",
+      lineHeight: 1.12,
+    },
+    h2: { fontSize: "2rem", fontWeight: 700, letterSpacing: "-0.035em" },
+    h3: { fontSize: "1.75rem", fontWeight: 700, letterSpacing: "-0.03em" },
+    h4: { fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.025em" },
+    h5: { fontSize: "1.25rem", fontWeight: 750, letterSpacing: "-0.02em" },
+    h6: { fontSize: "1.125rem", fontWeight: 750, letterSpacing: "-0.02em" },
+    subtitle1: { fontWeight: 600 },
+    subtitle2: { fontWeight: 600 },
+    button: { textTransform: "none", fontWeight: 600 },
+    caption: { lineHeight: 1.5 },
+  },
+};
+
+function makeTheme(mode) {
+  const dark = mode === "dark";
+  const background = dark ? "#161616" : "#ffffff";
+  const panel = dark ? "#202020" : "#f7f7f7";
+  const paper = dark ? "#1c1c1c" : "#ffffff";
+  const ink = dark ? "#f4f4f4" : "#202020";
+  const muted = dark ? "#b5b5b5" : "#595959";
+  const border = dark ? "#555555" : "#d4d4d4";
+  const controls = dark
+    ? {
+        text: "#e5e5e5",
+        border: "#a3a3a3",
+        primary: "#383838",
+        background: "#242424",
+        hover: "#303030",
+        primaryHover: "#454545",
+      }
+    : {
+        text: "#454b55",
+        border: "#69717c",
+        primary: "#edf0f4",
+        background: "#fcfcfc",
+        hover: "#f3f5f7",
+        primaryHover: "#e3e7ec",
+      };
+  const lobbyAction = dark
+    ? { fill: "#bdd0ff", hover: "#d0ddff", border: "#7f9adb", text: "#263963" }
+    : { fill: "#3b57a6", hover: "#344e98", border: "#293c72", text: "#fff" };
+  const primary = dark ? "#f4f4f4" : controls.text;
+  const secondary = dark ? "#b5b5b5" : controls.border;
+  const modeAccents = dark
+    ? { normal: "#80d79a", versus: "#ff9292", party: "#d5a7ee" }
+    : { normal: "#32723e", versus: "#b43a35", party: "#843d9e" };
+  const modeTints = dark
+    ? { normal: "#253a2a", versus: "#442b2b", party: "#382c42" }
+    : { normal: "#dfeedc", versus: "#f7dedb", party: "#ecdef3" };
+
+  return createTheme({
+    ...common,
+    palette: {
+      mode,
+      primary: { main: primary, contrastText: background },
+      secondary: {
+        main: secondary,
+        contrastText: dark ? "#171717" : "#ffffff",
+      },
+      grey: { main: grey[300], dark: grey[400], contrastText: "#171717" },
+      background: { default: background, paper, panel },
+      text: { primary: ink, secondary: muted },
+      divider: border,
+      action: { hover: dark ? "#292929" : "#f1f1f1" },
+      success: { main: dark ? "#80d79a" : "#146d35" },
+      error: { main: dark ? "#ff9292" : "#bd2525" },
+    },
+    components: {
+      MuiButton: {
+        defaultProps: { disableElevation: true },
+        styleOverrides: {
+          root: {
+            minHeight: 42,
+            paddingInline: 14,
+            borderRadius: 3,
+            letterSpacing: "normal",
+          },
+          contained: {
+            border: `1.4px solid ${controls.border}`,
+            boxShadow: `0 2px 0 ${controls.border}`,
+            "&:hover": { boxShadow: `0 2px 0 ${controls.border}` },
+            "&.MuiButton-containedPrimary:not(.Mui-disabled)": {
+              color: controls.text,
+              backgroundColor: controls.primary,
+              "&:hover": { backgroundColor: controls.primaryHover },
+            },
+            "&:active": { transform: "translateY(2px)", boxShadow: "none" },
+            "&.Mui-disabled": { borderColor: border, boxShadow: "none" },
+          },
+          outlined: {
+            border: `1.4px solid ${controls.border}`,
+            boxShadow: `0 2px 0 ${controls.border}`,
+            backgroundColor: controls.background,
+            "&.MuiButton-outlinedPrimary:not(.Mui-disabled)": {
+              color: controls.text,
+            },
+            "&:hover": {
+              border: `1.4px solid ${controls.border}`,
+              backgroundColor: controls.hover,
+            },
+            "&:active": { transform: "translateY(2px)", boxShadow: "none" },
+            "&.Mui-disabled": {
+              borderColor: border,
+              boxShadow: "none",
+            },
+          },
+          sizeSmall: { minHeight: 32, paddingInline: 10 },
+          sizeLarge: { minHeight: 52, paddingInline: 18, fontSize: "1.05rem" },
+        },
+      },
+      MuiIconButton: {
+        styleOverrides: { root: { borderRadius: 3 } },
+      },
+      MuiPaper: {
+        defaultProps: { elevation: 0 },
+        styleOverrides: {
+          root: { backgroundImage: "none", border: `1px solid ${border}` },
+        },
+      },
+      MuiAppBar: {
+        styleOverrides: {
+          root: { border: 0 },
+        },
+      },
+      MuiInput: {
+        styleOverrides: {
+          root: { color: ink, caretColor: ink, backgroundColor: paper },
+        },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: { backgroundColor: paper },
+          notchedOutline: { borderColor: controls.border, borderWidth: 1.4 },
+        },
+      },
+      MuiTab: {
+        styleOverrides: {
+          root: {
+            padding: "8px 12px",
+            minHeight: 40,
+            minWidth: 0,
+            lineHeight: "24px",
+            textTransform: "none",
+          },
+        },
+      },
+      MuiTableCell: {
+        styleOverrides: { head: { fontWeight: 600, color: muted } },
+      },
+      MuiCssBaseline: {
+        styleOverrides: {
+          body: { fontVariantNumeric: "tabular-nums" },
+          ":focus-visible": {
+            outline: `2px solid ${secondary}`,
+            outlineOffset: 3,
+          },
         },
       },
     },
-    MuiTab: {
-      styleOverrides: {
-        root: {
-          padding: "6px 12px", // Match v4 default padding
-          lineHeight: "24.5px",
-        },
+    custom: {
+      typography: typographyTokens,
+      controls,
+      lobbyAction,
+      modeAccents,
+      modeTints,
+      pie: {
+        noGames: dark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.12)",
       },
+      setCard: cardColors[mode],
+      alarm: red[700],
+      profileTable: { row: paper },
+      setFoundEntry: "rgba(130, 170, 100, 0.15)",
     },
-  },
-  custom: {
-    pie: {
-      noGames: "rgba(0, 0, 0, 0.12)",
-    },
-    setCard: {
-      purple: "#800080",
-      green: "#008002",
-      red: "#ff0101",
-      background: "#fff",
-    },
-    alarm: red[700],
-    profileTable: {
-      row: "#fff",
-    },
-    setFoundEntry: "rgba(130, 170, 100, 0.15)",
-  },
-});
+  });
+}
+
+export const lightTheme = makeTheme("light");
+export const darkTheme = makeTheme("dark");

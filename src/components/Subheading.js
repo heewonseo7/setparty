@@ -1,10 +1,10 @@
 import { styled } from "@mui/material/styles";
 
 const Subheading = styled("div")({
-  textAlign: "center",
+  textAlign: "left",
   fontSize: "0.95rem",
-  fontWeight: "lighter",
-  marginBottom: "0.25rem",
+  fontWeight: 600,
+  marginBottom: "0.5rem",
 });
 
 export default Subheading;

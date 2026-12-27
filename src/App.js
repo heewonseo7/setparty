@@ -5,7 +5,6 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import ConnectionsTracker from "./components/ConnectionsTracker";
 import Navbar from "./components/Navbar";
-import WelcomeDialog from "./components/WelcomeDialog";
 import { SettingsContext, UserContext } from "./context";
 import firebase from "./firebase";
 import useStorage from "./hooks/useStorage";
@@ -153,7 +152,6 @@ function App() {
                 }}
               >
                 <ConnectionsTracker />
-                <WelcomeDialog />
                 <Navbar
                   themeType={themeType}
                   handleChangeTheme={handleChangeTheme}

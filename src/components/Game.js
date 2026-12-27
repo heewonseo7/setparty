@@ -2,6 +2,7 @@ import Divider from "@mui/material/Divider";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { lightGreen } from "@mui/material/colors";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import { animated, useSprings } from "@react-spring/web";
 import { memo, useContext } from "react";
 import useSound from "use-sound";
@@ -54,6 +55,7 @@ function Game({
   // (The default value for `gameWidth` is a hack since we don't know the
   //  actual dimensions of the game container on initial render)
   const independent = gameMode === "party" || gameMode === "versus";
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const gameWidth = gameDimensions ? gameDimensions.width : 200;
   const numCards = board.length;
 
@@ -149,11 +151,9 @@ function Game({
         transform: `translate(${cards[c].positionX}px, ${cards[c].positionY}px) rotate(${rotateAmount})`,
         opacity: cards[c].opacity,
       },
-      immediate: independent,
-      config: {
-        tension: 64,
-        friction: 14,
-      },
+      immediate: reduceMotion,
+      // Keep timed boards snappy without changing their server deadlines.
+      config: independent ? { duration: 180 } : { tension: 64, friction: 14 },
     })),
   );
 
@@ -213,7 +213,7 @@ function Game({
         overflow: "hidden",
         width: "100%",
         height: gameHeight + (independent ? 0 : 19),
-        transition: independent ? "none" : "height 0.75s",
+        transition: independent || reduceMotion ? "none" : "height 0.75s",
       }}
       ref={gameEl}
     >
@@ -248,6 +248,8 @@ function Game({
           style={{
             position: "absolute",
             ...springProps[idx],
+            pointerEvents: cards[card].inplay && !disabled ? "auto" : "none",
+            zIndex: cards[card].inplay ? 1 : 0,
             visibility: springProps[idx].opacity.to((x) =>
               x > 0 ? "visible" : "hidden",
             ),
@@ -255,7 +257,7 @@ function Game({
         >
           <ResponsiveSetCard
             value={card}
-            immediate={independent}
+            immediate={independent || reduceMotion}
             width={cardWidth}
             background={cards[card].background}
             active={selected.includes(card)}

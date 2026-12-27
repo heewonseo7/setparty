@@ -207,3 +207,74 @@ test(
     assert.equal(await read(`userStats/${host.uid}/versus`), null);
   },
 );
+
+test(
+  "room codes resolve case-insensitively and reject unusable or unauthorized lookups",
+  { timeout: 90_000 },
+  async () => {
+    const [host, guest, third, outsider] = clients;
+    const [room, other] = await Promise.all([
+      host.call("createGame", { gameId: "code-room", access: "private" }),
+      host.call("createGame", { gameId: "code-other", access: "private" }),
+    ]);
+    assert.match(room.roomCode, /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
+    assert.notEqual(room.roomCode, other.roomCode);
+    assert.ok(room.roomCodeExpiresAt > Date.now());
+    assert.deepEqual(
+      await guest.call("resolveRoomCode", {
+        code: room.roomCode.toLowerCase(),
+      }),
+      { gameId: "code-room" },
+    );
+    await deny(get(clientRef(guest, `roomCodes/${room.roomCode}`)));
+    await deny(get(clientRef(guest, "roomCodeAttempts")));
+    await deny(set(clientRef(guest, `roomCodes/${room.roomCode}`), null));
+    await deny(
+      set(clientRef(host, "games/code-room/roomCode"), other.roomCode),
+    );
+    await assert.rejects(
+      host.call("createGame", { gameId: "code-room", access: "private" }),
+      /already exists/,
+    );
+    assert.deepEqual(
+      await guest.call("resolveRoomCode", { code: room.roomCode }),
+      { gameId: "code-room" },
+    );
+
+    await db.ref("games/code-room/status").set("ingame");
+    await assert.rejects(
+      guest.call("resolveRoomCode", { code: room.roomCode }),
+      /already started/,
+    );
+    await db.ref("games/code-other").update({
+      mode: "versus",
+      users: Object.fromEntries(
+        Array.from({ length: 8 }, (_, i) => [`full-player-${i}`, Date.now()]),
+      ),
+    });
+    await assert.rejects(
+      guest.call("resolveRoomCode", { code: other.roomCode }),
+      /room is full/,
+    );
+    await db.ref(`roomCodes/${other.roomCode}/expiresAt`).set(Date.now() - 1);
+    await assert.rejects(
+      guest.call("resolveRoomCode", { code: other.roomCode }),
+      /not found or expired/,
+    );
+    await db.ref(`users/${third.uid}/banned`).set(Date.now() + 60_000);
+    await assert.rejects(
+      third.call("resolveRoomCode", { code: room.roomCode }),
+      /cannot join rooms/,
+    );
+    for (let i = 0; i < 12; i++) {
+      await assert.rejects(
+        outsider.call("resolveRoomCode", { code: "bad" }),
+        /six-character/,
+      );
+    }
+    await assert.rejects(
+      outsider.call("resolveRoomCode", { code: room.roomCode }),
+      /Too many attempts/,
+    );
+  },
+);

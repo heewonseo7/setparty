@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright";
@@ -20,6 +22,26 @@ const require = createRequire(
 const adminApp = require("firebase-admin/app");
 const adminDatabase = require("firebase-admin/database");
 const { listSets } = require("../functions/lib/party.js");
+
+async function screenshot(page, name) {
+  const directory = process.env.UI_SCREENSHOT_DIR;
+  if (!directory) return;
+  await mkdir(directory, { recursive: true });
+  await page.screenshot({
+    path: join(directory, name + ".png"),
+    fullPage: true,
+  });
+}
+
+async function checkArtwork(page) {
+  await page.waitForFunction(() => {
+    const images = [...document.querySelectorAll('img[src^="/brand/"]')];
+    return (
+      images.length > 0 &&
+      images.every((image) => image.complete && image.naturalWidth > 0)
+    );
+  });
+}
 
 async function until(read, description, timeout = 30000) {
   const deadline = Date.now() + timeout;
@@ -89,7 +111,166 @@ test(
 
     try {
       await host.goto(url);
-      await host.getByRole("button", { name: "New private game" }).click();
+      await host.getByRole("heading", { name: "setparty", level: 1 }).waitFor();
+      assert.equal(
+        await host
+          .locator("body")
+          .evaluate((element) => getComputedStyle(element).backgroundColor),
+        "rgb(255, 255, 255)",
+      );
+      await checkArtwork(host);
+      assert.equal(
+        await host.getByRole("link", { name: "setparty home" }).count(),
+        0,
+        "the homepage has a single wordmark",
+      );
+      assert.equal(
+        await host
+          .getByRole("banner")
+          .evaluate((header) => getComputedStyle(header).borderBottomWidth),
+        "0px",
+      );
+      assert.equal(
+        await host.getByRole("table").count(),
+        0,
+        "game history stays off the main menu",
+      );
+      const modePicker = host.getByRole("radiogroup", {
+        name: "Choose a game mode",
+      });
+      const modeStyles = [
+        {
+          name: "Classic",
+          fill: "rgb(223, 238, 220)",
+          text: "rgb(50, 114, 62)",
+        },
+        {
+          name: "Versus",
+          fill: "rgb(247, 222, 219)",
+          text: "rgb(180, 58, 53)",
+        },
+        {
+          name: "Party",
+          fill: "rgb(236, 222, 243)",
+          text: "rgb(132, 61, 158)",
+        },
+      ];
+      assert.equal(await modePicker.locator("img").count(), 0);
+      for (const active of modeStyles) {
+        await modePicker.getByRole("radio", { name: active.name }).check();
+        await host.mouse.move(0, 0);
+        for (const mode of modeStyles) {
+          const style = await modePicker
+            .getByRole("radio", { name: mode.name })
+            .evaluate((input) => {
+              const style = getComputedStyle(input.closest("label"));
+              return {
+                background: style.backgroundColor,
+                text: style.color,
+                border: style.borderTopColor,
+              };
+            });
+          const selected = mode === active;
+          assert.deepEqual(style, {
+            background: selected ? mode.fill : "rgb(252, 252, 252)",
+            text: selected ? mode.text : "rgb(69, 75, 85)",
+            border: selected ? mode.text : "rgb(105, 113, 124)",
+          });
+        }
+        assert.equal(
+          await host
+            .getByRole("button", { name: "Create room" })
+            .evaluate((button) => getComputedStyle(button).backgroundColor),
+          "rgb(59, 87, 166)",
+          "the primary action stays cobalt in every mode",
+        );
+        if (active.name === "Versus")
+          await host
+            .getByText("Race to finish your own deck.", { exact: true })
+            .waitFor();
+        if (active.name !== "Classic")
+          await screenshot(host, `lobby-${active.name.toLowerCase()}-desktop`);
+      }
+      await modePicker.getByRole("radio", { name: "Classic" }).check();
+      await host.mouse.move(0, 0);
+      await screenshot(host, "lobby-desktop");
+      const hero = host.getByRole("img", {
+        name: "Twelve cards with a valid set of three highlighted",
+      });
+      const artwork = await hero.evaluate(async (image) => {
+        const response = await fetch(image.src);
+        const svg = new DOMParser().parseFromString(
+          await response.text(),
+          "image/svg+xml",
+        );
+        return [...svg.querySelectorAll("[data-card]")].map((card) => ({
+          id: card.getAttribute("data-card"),
+          selected: card.getAttribute("data-selected") === "true",
+          opacity: Number(card.getAttribute("opacity")),
+        }));
+      });
+      assert.equal(artwork.length, 12);
+      assert.equal(new Set(artwork.map((card) => card.id)).size, 12);
+      const selected = artwork.filter((card) => card.selected);
+      assert.equal(selected.length, 3);
+      assert.equal(listSets(selected.map((card) => card.id)).length, 1);
+      assert.ok(selected.every((card) => card.opacity === 1));
+      assert.ok(
+        artwork
+          .filter((card) => !card.selected)
+          .every((card) => card.opacity > 0 && card.opacity < 1),
+      );
+      assert.equal(await hero.getAttribute("tabindex"), null);
+      assert.equal(
+        await hero.evaluate((image) => getComputedStyle(image).pointerEvents),
+        "none",
+      );
+
+      const settings = host.getByRole("button", {
+        name: "Settings",
+        exact: true,
+      });
+      await settings.click();
+      await host
+        .getByRole("menuitem", { name: "Public games", exact: true })
+        .click();
+      const gameBrowser = host.getByRole("dialog", { name: "Games" });
+      await gameBrowser
+        .getByRole("button", { name: "Create public game" })
+        .waitFor();
+      await gameBrowser.getByRole("tab", { name: "Your games" }).click();
+      await gameBrowser
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
+      await gameBrowser.waitFor({ state: "hidden" });
+      await settings.click();
+      await host
+        .getByRole("menuitem", { name: "Lobby chat", exact: true })
+        .click();
+      const chat = host.getByRole("dialog", { name: "Lobby chat" });
+      await chat.getByRole("button", { name: "Close", exact: true }).click();
+      await chat.waitFor({ state: "hidden" });
+      await host
+        .getByRole("link", { name: "How to play", exact: true })
+        .click();
+      await host.getByRole("heading", { name: "How to play" }).waitFor();
+      assert.equal(
+        (
+          await host.getByRole("link", { name: "setparty home" }).textContent()
+        ).trim(),
+        "set party",
+      );
+      assert.equal(
+        await host.getByText("✓ Valid set", { exact: true }).count(),
+        2,
+      );
+      await checkArtwork(host);
+      await screenshot(host, "help-desktop");
+      await host.getByRole("link", { name: "Play now" }).click();
+      await host.getByRole("heading", { name: "setparty", level: 1 }).waitFor();
+      // Check the room-code flow on a narrow screen; restore desktop before playing.
+      await guest.setViewportSize({ width: 390, height: 844 });
+      await host.getByRole("button", { name: "Create room" }).click();
       await host.waitForURL("**/room/*");
       const gameId = new URL(host.url()).pathname.split("/").at(-1);
       await host
@@ -105,7 +286,50 @@ test(
         .getByRole("button")
         .filter({ hasText: /^Start game$/i });
       assert.equal(await start.isEnabled(), false);
-      await guest.goto(host.url());
+      const code = await host.getByTestId("room-code").textContent();
+      const waitingChat = await host
+        .getByTestId("game-chat-panel")
+        .boundingBox();
+      const roomCode = await host.getByTestId("room-code").boundingBox();
+      assert.ok(
+        waitingChat.x > roomCode.x + roomCode.width,
+        "waiting room chat is on the right",
+      );
+      await screenshot(host, "waiting-room-desktop");
+      await guest.goto(url);
+      await guest
+        .getByRole("heading", { name: "setparty", level: 1 })
+        .waitFor();
+      assert.equal(
+        await guest
+          .locator("body")
+          .evaluate((element) => element.scrollWidth <= window.innerWidth),
+        true,
+        "lobby has no mobile horizontal overflow",
+      );
+      await checkArtwork(guest);
+      const mobileHero = await guest
+        .getByRole("img", {
+          name: "Twelve cards with a valid set of three highlighted",
+        })
+        .boundingBox();
+      assert.ok(mobileHero.width > 0 && mobileHero.width <= 390);
+      await screenshot(guest, "lobby-mobile");
+      await guest
+        .getByRole("textbox", { name: "Room code" })
+        .fill(code.toLowerCase());
+      await guest.getByRole("button", { name: "Join", exact: true }).click();
+      await guest.waitForURL("**/room/*");
+      await guest.getByRole("heading", { name: "Waiting room" }).waitFor();
+      assert.equal(
+        await guest
+          .locator("body")
+          .evaluate((element) => element.scrollWidth <= window.innerWidth),
+        true,
+        "waiting room has no mobile horizontal overflow",
+      );
+      await guest.setViewportSize({ width: 1280, height: 900 });
+      assert.equal(new URL(guest.url()).pathname, new URL(host.url()).pathname);
       await until(
         async () =>
           Object.keys((await read(`games/${gameId}/users`)) ?? {}).length === 2,
@@ -151,6 +375,13 @@ test(
         }
       }
       await Promise.all([ready(host, 0), ready(guest, 0)]);
+      const raceChat = await host.getByTestId("game-chat-panel").boundingBox();
+      const raceBoard = await host.getByTestId("versus-board").boundingBox();
+      assert.ok(
+        raceChat.x >= raceBoard.x + raceBoard.width,
+        "versus chat is to the right of the board",
+      );
+      await screenshot(host, "versus-desktop");
       const original = await readBoard(hostUid);
       assert.deepEqual(original, await readBoard(guestUid));
       const cards = listSets(original.cards)[0];

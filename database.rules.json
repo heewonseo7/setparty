@@ -1,5 +1,15 @@
 {
   "rules": {
+    "roomCodes": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": "expiresAt"
+    },
+    "roomCodeAttempts": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": "expiresAt"
+    },
     "games": {
       "$gameId": {
         ".read": "auth != null && (!root.child('users').child(auth.uid).child('banned').exists() || root.child('users').child(auth.uid).child('banned').val() < now)",
