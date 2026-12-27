@@ -28,12 +28,12 @@ import { Navigate } from "react-router-dom";
 import Game from "../components/Game";
 import GameChatPanel from "../components/GameChatPanel";
 import User from "../components/User";
-import { UserContext } from "../context";
+import { SettingsContext, UserContext } from "../context";
 import { createGame, playVersus } from "../firebase";
 import useFirebaseRef from "../hooks/useFirebaseRef";
 import useServerClock from "../hooks/useServerClock";
 import { rematchId } from "../rematch";
-import { formatTime } from "../util";
+import { checkSet, formatTime } from "../util";
 import { canPlayVersus, raceStandings } from "../versus";
 import LoadingPage from "./LoadingPage";
 
@@ -145,6 +145,7 @@ const RaceLeaderboard = memo(function RaceLeaderboard({ race, uid }) {
 
 function VersusRace({ gameId, game, race }) {
   const { id: uid } = useContext(UserContext);
+  const { playGuessSound } = useContext(SettingsContext);
   const desktop = useMediaQuery((theme) => theme.breakpoints.up("md"));
   const player = race.players[uid];
   const participant = !!player;
@@ -225,6 +226,7 @@ function VersusRace({ gameId, game, race }) {
       clearSelection();
       pending.current = true;
       setSubmitting(true);
+      playGuessSound(checkSet(...next));
       setFeedback("");
       setError("");
       try {
@@ -249,7 +251,16 @@ function VersusRace({ gameId, game, race }) {
         pending.current = false;
       }
     },
-    [ready, offset, race.startsAt, cards, clearSelection, gameId, revision],
+    [
+      ready,
+      offset,
+      race.startsAt,
+      cards,
+      clearSelection,
+      gameId,
+      revision,
+      playGuessSound,
+    ],
   );
 
   async function forfeit() {

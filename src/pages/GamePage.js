@@ -8,10 +8,7 @@ import Typography from "@mui/material/Typography";
 import makeStyles from "@mui/styles/makeStyles";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
-import useSound from "use-sound";
 
-import failSfx from "../assets/failedSetSound.mp3";
-import foundSfx from "../assets/successfulSetSound.mp3";
 import Game from "../components/Game";
 import GameChatPanel from "../components/GameChatPanel";
 import GameSidebar from "../components/GameSidebar";
@@ -74,7 +71,7 @@ const useStyles = makeStyles((theme) => ({
 
 function ClassicGamePage({ gameId, game }) {
   const user = useContext(UserContext);
-  const { volume } = useContext(SettingsContext);
+  const { playGuessSound } = useContext(SettingsContext);
   const classes = useStyles();
 
   const [waiting, setWaiting] = useState(false);
@@ -85,8 +82,6 @@ function ClassicGamePage({ gameId, game }) {
   const [fetchingStaleGame, setFetchingStaleGame] = useState("not-stale");
 
   const [gameData, loadingGameData] = useFirebaseRef(`gameData/${gameId}`);
-  const [playSuccess] = useSound(foundSfx);
-  const [playFail] = useSound(failSfx);
 
   // Reset card selection and number of hints on update to game data
   useEffect(() => {
@@ -250,14 +245,14 @@ function ClassicGamePage({ gameId, game }) {
           if (vals.length === 3) {
             if (checkSet(...vals)) {
               handleSet(vals);
-              if (volume === "on") playSuccess();
+              playGuessSound(true);
               setSnack({
                 open: true,
                 variant: "success",
                 message: "Found a set!",
               });
             } else {
-              if (volume === "on") playFail();
+              playGuessSound(false);
               setSnack({
                 open: true,
                 variant: "error",
@@ -274,14 +269,14 @@ function ClassicGamePage({ gameId, game }) {
             let res = checkSetUltra(...vals);
             if (res) {
               handleSet(res);
-              if (volume === "on") playSuccess();
+              playGuessSound(true);
               setSnack({
                 open: true,
                 variant: "success",
                 message: "Found an UltraSet!",
               });
             } else {
-              if (volume === "on") playFail();
+              playGuessSound(false);
               setSnack({
                 open: true,
                 variant: "error",
@@ -305,7 +300,7 @@ function ClassicGamePage({ gameId, game }) {
           }
           if (vals.length === 3) {
             if (lastSet.length > 0 && !lastSet.includes(vals[0])) {
-              if (volume === "on") playFail();
+              playGuessSound(false);
               setSnack({
                 open: true,
                 variant: "error",
@@ -313,14 +308,14 @@ function ClassicGamePage({ gameId, game }) {
               });
             } else if (checkSet(...vals)) {
               handleSet(vals);
-              if (volume === "on") playSuccess();
+              playGuessSound(true);
               setSnack({
                 open: true,
                 variant: "success",
                 message: "Found a set chain!",
               });
             } else {
-              if (volume === "on") playFail();
+              playGuessSound(false);
               setSnack({
                 open: true,
                 variant: "error",

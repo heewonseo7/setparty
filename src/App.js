@@ -10,6 +10,7 @@ import ConnectionsTracker from "./components/ConnectionsTracker";
 import Navbar from "./components/Navbar";
 import { SettingsContext, UserContext } from "./context";
 import firebase from "./firebase";
+import useGameSounds from "./hooks/useGameSounds";
 import useStorage from "./hooks/useStorage";
 import AboutPage from "./pages/AboutPage";
 import BannedPage from "./pages/BannedPage";
@@ -55,6 +56,7 @@ function App() {
   };
 
   const [volume, setVolume] = useStorage("volume", "on");
+  const playGuessSound = useGameSounds(volume);
 
   useEffect(() => {
     return firebase.auth().onAuthStateChanged((user) => {
@@ -187,6 +189,7 @@ function App() {
                   setKeyboardLayout,
                   volume,
                   setVolume,
+                  playGuessSound,
                   layoutOrientation,
                   toggleLayoutOrientation,
                   cardOrientation,

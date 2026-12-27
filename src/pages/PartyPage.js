@@ -24,7 +24,7 @@ import Game from "../components/Game";
 import GameChatPanel from "../components/GameChatPanel";
 import ResponsiveSetCard from "../components/ResponsiveSetCard";
 import User from "../components/User";
-import { UserContext } from "../context";
+import { SettingsContext, UserContext } from "../context";
 import firebase, { createGame } from "../firebase";
 import useFirebaseRef from "../hooks/useFirebaseRef";
 import useKeydown from "../hooks/useKeydown";
@@ -36,6 +36,7 @@ import {
   partyProgress,
   partyRematchId,
 } from "../party";
+import { checkSet } from "../util";
 import LoadingPage from "./LoadingPage";
 
 const EMPTY = [];
@@ -133,6 +134,7 @@ function RoundReveal({ party }) {
 
 function PartyRound({ gameId, game, party }) {
   const user = useContext(UserContext);
+  const { playGuessSound } = useContext(SettingsContext);
   const desktop = useMediaQuery((theme) => theme.breakpoints.up("md"));
   const player = party.players[user.id];
   const participant = !!player;
@@ -204,6 +206,8 @@ function PartyRound({ gameId, game, party }) {
       setSubmitting(true);
       setError("");
       const [c1, c2, c3] = next;
+      // Local feedback only; the database timestamp decides whether it counts.
+      playGuessSound(checkSet(c1, c2, c3));
       try {
         // Every completed guess goes directly to RTDB, including wrong ones.
         await firebase
@@ -225,6 +229,7 @@ function PartyRound({ gameId, game, party }) {
       offset,
       party,
       player?.lives,
+      playGuessSound,
       progress,
       ready,
       user.id,
